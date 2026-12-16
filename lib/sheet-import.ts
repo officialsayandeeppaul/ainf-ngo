@@ -129,7 +129,7 @@ export function parseCsv(rawText: string): string[][] {
   return rows;
 }
 
-/** Parses `D/M/YYYY` sheet dates strictly into UTC day start or day end. */
+/** Parses `D/M/YYYY` sheet dates into India-aligned UTC bounds (00:00Z start, 23:59:59.999 IST end). */
 export function parseSheetDate(raw: string, boundary: "start" | "end"): Date {
   const clean = raw.trim();
   const match = /^(\d{1,2})\/(\d{1,2})\/(\d{4})$/.exec(clean);
@@ -139,8 +139,9 @@ export function parseSheetDate(raw: string, boundary: "start" | "end"): Date {
   const day = Number(match[1]);
   const month = Number(match[2]);
   const year = Number(match[3]);
-  const hour = boundary === "start" ? 0 : 23;
-  const minute = boundary === "start" ? 0 : 59;
+  // 18:29:59.999 UTC is 23:59:59.999 IST (UTC+05:30), so formatDay() displays the exact sheet date in India time.
+  const hour = boundary === "start" ? 0 : 18;
+  const minute = boundary === "start" ? 0 : 29;
   const second = boundary === "start" ? 0 : 59;
   const ms = boundary === "start" ? 0 : 999;
 

@@ -1,4 +1,5 @@
 import { describe, expect, it } from "vitest";
+import { formatDay } from "@/lib/format-date";
 import {
   DESIGNATION_TIER_SPECS,
   mergeParsedSheetTabs,
@@ -18,9 +19,13 @@ describe("Google Sheet CSV parser and merger", () => {
     ]);
   });
 
-  it("parses D/M/YYYY dates into exact UTC day boundaries and rejects bad dates", () => {
-    expect(parseSheetDate("12/7/2026", "start").toISOString()).toBe("2026-07-12T00:00:00.000Z");
-    expect(parseSheetDate("12/7/2031", "end").toISOString()).toBe("2031-07-12T23:59:59.999Z");
+  it("parses D/M/YYYY dates into exact India-aligned boundaries and rejects bad dates", () => {
+    const start = parseSheetDate("12/7/2026", "start");
+    const end = parseSheetDate("12/7/2031", "end");
+    expect(start.toISOString()).toBe("2026-07-12T00:00:00.000Z");
+    expect(end.toISOString()).toBe("2031-07-12T18:29:59.999Z");
+    expect(formatDay(start)).toBe("12 Jul 2026");
+    expect(formatDay(end)).toBe("12 Jul 2031");
     expect(() => parseSheetDate("31/02/2026", "start")).toThrow(/Calendar-invalid/);
     expect(() => parseSheetDate("2026-07-12", "start")).toThrow(/Invalid sheet date/);
   });
