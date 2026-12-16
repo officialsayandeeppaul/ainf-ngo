@@ -38,14 +38,20 @@ async function auditDenial(required: Role, ctx: AuthContext | null, reason: stri
 // Server components / pages
 // ---------------------------------------------------------------------------
 
-/** Requires a signed-in, non-suspended user. Redirects to sign-in otherwise. */
-export async function requirePageAuth(returnTo = "/account"): Promise<AuthContext> {
+/** Requires a signed-in, non-suspended user. Redirects to sign-in or password setup otherwise. */
+export async function requirePageAuth(
+  returnTo = "/account",
+  options?: { allowPasswordSetup?: boolean }
+): Promise<AuthContext> {
   const ctx = await getAuthContext();
   if (!ctx) {
     redirect(`/sign-in?redirect_url=${encodeURIComponent(returnTo)}`);
   }
   if (ctx.user.status !== UserStatus.ACTIVE) {
     redirect("/account/suspended");
+  }
+  if (ctx.user.mustChangePassword && !options?.allowPasswordSetup) {
+    redirect(`/account/set-password?redirect_url=${encodeURIComponent(returnTo)}`);
   }
   return ctx;
 }
@@ -82,8 +88,9 @@ function jsonError(status: number, error: string, message: string): Response {
 export async function guardApi(options: {
   required?: Role;
   limiter?: LimiterName;
+  allowPasswordSetup?: boolean;
 }): Promise<ApiGuardResult> {
-  const { required = Role.USER, limiter } = options;
+  const { required = Role.USER, limiter, allowPasswordSetup = false } = options;
 
   // An unconfigured install is a server-side gap, not a client error: say so
   // with 503 rather than letting the Clerk SDK surface an opaque 500.
@@ -114,6 +121,13 @@ export async function guardApi(options: {
     return {
       ok: false,
       response: jsonError(403, "account_suspended", "This account is suspended."),
+    };
+  }
+
+  if (ctx.user.mustChangePassword && !allowPasswordSetup) {
+    return {
+      ok: false,
+      response: jsonError(403, "password_change_required", "Set your own personal password before continuing."),
     };
   }
 

@@ -20,6 +20,7 @@ import { expireDueMemberships } from "@/lib/membership-pay";
 import { membershipIsLive } from "@/lib/membership-state";
 import { UserRowActions } from "@/components/portal/AdminActions";
 import { contactLine } from "@/lib/account-contact";
+import { hashAadhaar, normalizeAadhaarDigits } from "@/lib/member-auth";
 import { suspensionForAdmin } from "@/lib/suspension";
 import { PortalSelect } from "@/components/portal/PortalSelect";
 import { VerifyMethodStack } from "@/components/portal/VerifyMethods";
@@ -51,6 +52,7 @@ export default async function AdminUsersPage({
   const roleFilter = params.role && params.role in Role ? (params.role as Role) : undefined;
   const page = Math.max(1, Number(params.page ?? "1") || 1);
 
+  const aadhaarDigits = query ? normalizeAadhaarDigits(query) : null;
   const where: Prisma.UserWhereInput = {
     ...(roleFilter ? { role: roleFilter } : {}),
     ...(query
@@ -59,6 +61,12 @@ export default async function AdminUsersPage({
             { email: { contains: query, mode: "insensitive" as const } },
             { firstName: { contains: query, mode: "insensitive" as const } },
             { lastName: { contains: query, mode: "insensitive" as const } },
+            { phone: { contains: query } },
+            { applicationNo: { contains: query, mode: "insensitive" as const } },
+            { designation: { contains: query, mode: "insensitive" as const } },
+            { aadhaarLast4: { contains: query } },
+            { membershipCard: { is: { regNo: { contains: query, mode: "insensitive" as const } } } },
+            ...(aadhaarDigits ? [{ aadhaarHash: hashAadhaar(aadhaarDigits) }] : []),
           ],
         }
       : {}),
@@ -137,7 +145,7 @@ export default async function AdminUsersPage({
                 name="q"
                 className="pt-input"
                 defaultValue={query}
-                placeholder="Email or name"
+                placeholder="Name, mobile, Aadhaar, Regd. No., or email"
               />
             </div>
             <div style={{ flex: "0 0 180px" }}>

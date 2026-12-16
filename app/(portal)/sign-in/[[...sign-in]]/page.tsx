@@ -10,7 +10,7 @@ export const metadata: Metadata = { title: "Sign in" };
 export default async function SignInPage({
   searchParams,
 }: {
-  searchParams: Promise<{ redirect_url?: string }>;
+  searchParams: Promise<{ redirect_url?: string; method?: string }>;
 }) {
   if (!isClerkConfigured) {
     return (
@@ -24,12 +24,13 @@ export default async function SignInPage({
 
   const params = await searchParams;
   const next = safeSignInReturn(params.redirect_url);
+  const initialMethod = params.method === "email" ? "email" : "mobile";
 
   return (
     <PortalShell role={null}>
       <div className="pt-center">
         <div className="pt-auth">
-          <AuthMethod initialMode="sign-in" next={next} />
+          <AuthMethod initialMode="sign-in" next={next} initialMethod={initialMethod} />
         </div>
       </div>
     </PortalShell>

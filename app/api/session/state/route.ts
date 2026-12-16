@@ -1,4 +1,5 @@
-import { getClerkUserId, getAuthContext } from "@/lib/auth/session";
+import { getAuthContext } from "@/lib/auth/session";
+import { isMobileAccountEmail } from "@/lib/account-contact";
 import { identityReadyForMembership } from "@/lib/donation-rules";
 import { getVerificationPolicy } from "@/lib/verification-policy";
 
@@ -7,16 +8,12 @@ export const dynamic = "force-dynamic";
 
 /** Public pages ask only whether a session exists, and whether identity is ready for a plan. */
 export async function GET() {
-  const clerkId = await getClerkUserId();
-  if (!clerkId) {
-    return Response.json({ signedIn: false, identityReady: false }, { headers: { "cache-control": "no-store" } });
-  }
   const ctx = await getAuthContext();
   if (!ctx) {
-    return Response.json({ signedIn: true, identityReady: false }, { headers: { "cache-control": "no-store" } });
+    return Response.json({ signedIn: false, identityReady: false }, { headers: { "cache-control": "no-store" } });
   }
   const name = [ctx.user.firstName, ctx.user.lastName].filter(Boolean).join(" ").trim();
-  const email = ctx.user.email.endsWith("@mobile.theainf.in") ? "" : ctx.user.email;
+  const email = isMobileAccountEmail(ctx.user.email) ? "" : ctx.user.email;
   const phone = localPhone(ctx.user.phone);
   return Response.json(
     {

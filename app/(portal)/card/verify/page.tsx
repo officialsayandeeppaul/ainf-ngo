@@ -94,6 +94,12 @@ export default async function CardVerifyPage({
                   <span>Regd. No.</span>
                   {result.regNo ?? "—"}
                 </li>
+                {result.designation ? (
+                  <li>
+                    <span>Designation</span>
+                    {result.designation}
+                  </li>
+                ) : null}
                 <li>
                   <span>Valid until</span>
                   {result.validUntil ? formatDay(result.validUntil) : "—"}
@@ -104,7 +110,7 @@ export default async function CardVerifyPage({
         </div>
 
         <p className="pt-card-verify__note">
-          Only a live paid membership counts. Expired or unknown cards fail this check.
+          Only an active AINF membership counts. Expired, suspended, or unknown cards fail this check.
         </p>
         <nav className="pt-card-verify__links" aria-label="AINF">
           <Link href="/account/membership">Member portal</Link>

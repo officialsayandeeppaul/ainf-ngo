@@ -1,4 +1,5 @@
 import { Role } from "@prisma/client";
+import { contactLine } from "@/lib/account-contact";
 import { guardApi } from "@/lib/auth/guard";
 import { db } from "@/lib/db";
 import { noStore } from "@/lib/http";
@@ -12,9 +13,12 @@ function memberLabel(user: {
   email: string;
   firstName: string | null;
   lastName: string | null;
+  phone: string | null;
+  applicationNo?: string | null;
+  aadhaarLast4?: string | null;
 }) {
   const name = [user.firstName, user.lastName].filter(Boolean).join(" ");
-  return name || user.email;
+  return name || contactLine(user);
 }
 
 /** Lightweight member picker for admin filters — never returns more than 10 rows. */
@@ -33,10 +37,23 @@ export const GET = noStore(async function GET(request: Request) {
             { email: { contains: q, mode: "insensitive" } },
             { firstName: { contains: q, mode: "insensitive" } },
             { lastName: { contains: q, mode: "insensitive" } },
+            { phone: { contains: q, mode: "insensitive" } },
+            { applicationNo: { contains: q, mode: "insensitive" } },
+            { aadhaarLast4: { contains: q, mode: "insensitive" } },
+            { designation: { contains: q, mode: "insensitive" } },
+            { membershipCard: { is: { regNo: { contains: q, mode: "insensitive" } } } },
           ],
         }
       : undefined,
-    select: { id: true, email: true, firstName: true, lastName: true },
+    select: {
+      id: true,
+      email: true,
+      phone: true,
+      applicationNo: true,
+      aadhaarLast4: true,
+      firstName: true,
+      lastName: true,
+    },
     orderBy: [{ lastName: "asc" }, { firstName: "asc" }, { email: "asc" }],
     take: limit,
   });
@@ -45,7 +62,7 @@ export const GET = noStore(async function GET(request: Request) {
     options: users.map((user) => ({
       value: user.id,
       label: memberLabel(user),
-      hint: user.email,
+      hint: contactLine(user),
     })),
   });
 });

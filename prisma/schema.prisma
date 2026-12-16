@@ -64,10 +64,17 @@ model User {
   firstName String?
   lastName  String?
   imageUrl  String?
-  fatherName    String?
-  address       String?
-  cardPhotoPath String?
-  role      Role       @default(USER)
+  fatherName         String?
+  address            String?
+  cardPhotoPath      String?
+  applicationNo      String?    @unique
+  aadhaarHash        String?
+  aadhaarLast4       String?
+  designation        String?
+  passwordHash       String?
+  mustChangePassword Boolean    @default(false)
+  sessionVersion     Int        @default(0)
+  role               Role       @default(USER)
   status    UserStatus @default(ACTIVE)
 
   /// Denormalised from the newest KycVerification so lists avoid a join.
@@ -114,6 +121,8 @@ model User {
   @@index([kycStatus])
   @@index([createdAt])
   @@index([membershipTierId])
+  @@index([phone])
+  @@index([aadhaarHash])
 }
 
 model KycVerification {
@@ -350,8 +359,8 @@ model MembershipCard {
   userId String @unique
   user   User   @relation(fields: [userId], references: [id], onDelete: Cascade)
 
-  /// Human number printed on the card, e.g. AINF-2026-0001.
-  regNo String @unique
+  /// Human number printed on the card, e.g. AINF-2026-0001 or AINF009557.
+  regNo String
   /// Unguessable scan token. The public QR points at /card/verify?c=token.
   token String @unique
 
@@ -363,6 +372,7 @@ model MembershipCard {
   expiresAt DateTime
   updatedAt DateTime @updatedAt
 
+  @@index([regNo])
   @@index([token])
   @@index([expiresAt])
 }

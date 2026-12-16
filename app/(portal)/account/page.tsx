@@ -10,6 +10,9 @@ import { RoleBadge } from "@/components/portal/PortalChrome";
 import { KycBadge, UserStatusBadge } from "@/components/portal/StatusBadge";
 import { SetupNotice } from "@/components/portal/SetupNotice";
 import { formatDay } from "@/lib/format-date";
+import { displayPhone, isMobileAccountEmail } from "@/lib/account-contact";
+import { maskAadhaarLast4 } from "@/lib/member-auth";
+import { findMembershipCardByUserId } from "@/lib/membership-card";
 import { formatInr } from "@/lib/membership";
 import { membershipIsLive } from "@/lib/membership-state";
 import { getUserGiving } from "@/lib/user-donations";
@@ -42,7 +45,7 @@ export default async function AccountPage() {
   const { user, role } = await requirePageAuth("/account");
   const policy = getVerificationPolicy();
 
-  const [latestKyc, panRecord, membershipTier, giving, unread] = await Promise.all([
+  const [latestKyc, panRecord, membershipTier, membershipCard, giving, unread] = await Promise.all([
     db.kycVerification.findFirst({
       where: { userId: user.id },
       orderBy: { createdAt: "desc" },
@@ -54,6 +57,7 @@ export default async function AccountPage() {
     user.membershipTierId
       ? db.membershipTier.findUnique({ where: { id: user.membershipTierId } })
       : Promise.resolve(null),
+    findMembershipCardByUserId(user.id),
     getUserGiving(user.email),
     unreadMemberMessages(user.id).catch(() => 0),
   ]);
@@ -61,6 +65,9 @@ export default async function AccountPage() {
   const verified = role === Role.VERIFIED_USER || role === Role.SUPER_ADMIN;
   const byTeam = Boolean(user.identityVerifiedByAdminAt);
   const displayName = [user.firstName, user.lastName].filter(Boolean).join(" ") || user.email;
+  const syntheticEmail = isMobileAccountEmail(user.email);
+  const hasLocalPassword = Boolean(user.passwordHash);
+  const aadhaarMask = maskAadhaarLast4(user.aadhaarLast4);
 
   return (
     <DashShell role={role} currentPath="/account" verifiedByAdmin={Boolean(user.identityVerifiedByAdminAt)}>
@@ -112,10 +119,34 @@ export default async function AccountPage() {
             <dl className="pt-kv">
               <dt>Name</dt>
               <dd>{displayName}</dd>
+              {user.designation ? (
+                <>
+                  <dt>Designation</dt>
+                  <dd>{user.designation}</dd>
+                </>
+              ) : null}
+              {membershipCard?.regNo ? (
+                <>
+                  <dt>Regd. No.</dt>
+                  <dd><code>{membershipCard.regNo}</code></dd>
+                </>
+              ) : null}
               <dt>Email</dt>
-              <dd>{user.email}</dd>
+              <dd>{syntheticEmail ? <span style={{ color: "var(--ink-faint)" }}>Not added</span> : user.email}</dd>
               <dt>Phone</dt>
-              <dd>{user.phone ?? <span style={{ color: "var(--ink-faint)" }}>Not added</span>}</dd>
+              <dd>{displayPhone(user.phone) ?? <span style={{ color: "var(--ink-faint)" }}>Not added</span>}</dd>
+              {aadhaarMask ? (
+                <>
+                  <dt>Aadhaar ID</dt>
+                  <dd>{aadhaarMask}</dd>
+                </>
+              ) : null}
+              {user.address ? (
+                <>
+                  <dt>Area / Address</dt>
+                  <dd>{user.address}</dd>
+                </>
+              ) : null}
               <dt>Two-factor</dt>
               <dd>
                 {user.mfaEnabled ? (
@@ -154,10 +185,18 @@ export default async function AccountPage() {
                 )}
               </dd>
             </dl>
-            <p className="pt-hint">
-              Name, email, password, and two-factor settings are managed through the account menu
-              in the header.
-            </p>
+            {hasLocalPassword ? (
+              <div className="pt-btn-row" style={{ marginTop: 14 }}>
+                <Link href="/account/set-password" className="pt-btn pt-btn--secondary pt-btn--sm">
+                  Change password
+                </Link>
+              </div>
+            ) : (
+              <p className="pt-hint">
+                Name, email, password, and two-factor settings are managed through the account menu
+                in the header.
+              </p>
+            )}
           </section>
 
           <section className="pt-card">
@@ -270,8 +309,9 @@ export default async function AccountPage() {
           ) : (
             <>
               <p className="pt-hint" style={{ marginTop: 0 }}>
-                You have not made a donation under {user.email} yet. Donations you make with this email
-                will appear here with a receipt you can open any time.
+                {syntheticEmail
+                  ? "You have not made a donation yet. Any donations you make with your email will appear here with a receipt you can open any time."
+                  : `You have not made a donation under ${user.email} yet. Donations you make with this email will appear here with a receipt you can open any time.`}
               </p>
               <div className="pt-btn-row" style={{ marginTop: 14 }}>
                 <a href="/donate-now" className="pt-btn pt-btn--primary">

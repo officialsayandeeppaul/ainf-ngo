@@ -28,7 +28,14 @@ export function inspectCardPhoto(input: { type: string; size: number }): { ok: t
 }
 
 export const CARD_REG_NO = /^AINF-\d{4}-\d{4}$/;
+export const SHEET_CARD_REG_NO = /^AINF\d{5,10}$/;
 export const CARD_TOKEN = /^[A-Za-z0-9_-]{20,64}$/;
+
+export function isValidCardRegNo(regNo: string | null | undefined): boolean {
+  if (!regNo) return false;
+  const trimmed = regNo.trim();
+  return CARD_REG_NO.test(trimmed) || SHEET_CARD_REG_NO.test(trimmed);
+}
 
 /** Exact copy from AINF_ID_Cards_WITH_PROFILE.docx / final id card.docx back. */
 export const CARD_RULES: { title: string; body: string }[] = [
@@ -88,6 +95,7 @@ export type CardVerifyInput = {
     user: {
       firstName: string | null;
       lastName: string | null;
+      designation?: string | null;
       status: "ACTIVE" | "SUSPENDED" | "BANNED";
       membershipTierId: string | null;
       membershipExpiresAt: Date | null;
@@ -158,7 +166,7 @@ export function cardVerifyVerdict(input: CardVerifyInput): {
   const now = input.now ?? new Date();
   const user = input.card.user;
   const name = memberDisplayName(user);
-  const designation = user.membershipTier?.name ?? null;
+  const designation = user.designation?.trim() || user.membershipTier?.name || null;
   const badge = user.membershipTier?.badge ?? null;
   if (user.status !== "ACTIVE") {
     return { kind: "suspended", live: false, name, designation, badge, validUntil: null };

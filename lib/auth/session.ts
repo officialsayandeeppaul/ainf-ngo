@@ -1,10 +1,16 @@
 import { auth, clerkClient, currentUser } from "@clerk/nextjs/server";
 import { KycStatus, Role, UserStatus, type User } from "@prisma/client";
+import { cookies } from "next/headers";
 import { db } from "../db";
 import { isClerkConfigured, isDatabaseConfigured } from "../env";
 import { AuditAction, recordAudit } from "../audit";
 import { requestContext } from "../request-context";
 import { expireMembershipIfNeeded } from "../membership-pay";
+import {
+  LOCAL_SESSION_COOKIE,
+  portalSessionSecret,
+  verifyLocalSessionToken,
+} from "../local-session-token";
 import { indianMobile, e164India } from "../mobile-auth";
 import { suspensionHasEnded } from "../suspension";
 import { roleFromUnknown, type ClerkPublicMetadata } from "./roles";
@@ -85,6 +91,42 @@ function storedPhone(clerkUser: Awaited<ReturnType<typeof currentUser>>): string
   return local ? e164India(local) : null;
 }
 
+async function resolveExistingUser(found: User): Promise<AuthContext> {
+  // A timed suspension lifts on the member's first visit after it ends.
+  // Loaded lazily: role-service imports this module.
+  const existing = suspensionHasEnded(found)
+    ? await (await import("./role-service")).liftEndedSuspension(found)
+    : found;
+  const expired = await expireMembershipIfNeeded(existing.id);
+  const fresh = expired
+    ? ((await db.user.findUnique({ where: { id: existing.id } })) ?? existing)
+    : existing;
+  // A verified member whose identity fields lag the role is fixed on the spot (lazy: that
+  // module imports role-service too).
+  const healed =
+    fresh.role === Role.VERIFIED_USER
+      ? await (await import("../identity-override")).healVerifiedRole(fresh)
+      : fresh;
+  const user = await touchLastSeen(healed);
+  return { clerkId: user.clerkId, user, role: user.role };
+}
+
+export async function getLocalSessionUser(): Promise<User | null> {
+  if (!isDatabaseConfigured) return null;
+  try {
+    const store = await cookies();
+    const raw = store.get(LOCAL_SESSION_COOKIE)?.value;
+    if (!raw) return null;
+    const parsed = await verifyLocalSessionToken(raw, portalSessionSecret());
+    if (!parsed) return null;
+    const user = await db.user.findUnique({ where: { id: parsed.uid } });
+    if (!user || user.sessionVersion !== parsed.sv) return null;
+    return user;
+  } catch {
+    return null;
+  }
+}
+
 /**
  * Resolves the signed-in user, provisioning the Postgres row on first sight.
  *
@@ -92,29 +134,21 @@ function storedPhone(clerkUser: Awaited<ReturnType<typeof currentUser>>): string
  * before the user's first authenticated request.
  */
 export async function getAuthContext(): Promise<AuthContext | null> {
-  const clerkId = await getClerkUserId();
-  if (!clerkId) return null;
   if (!isDatabaseConfigured) return null;
+
+  const localUser = await getLocalSessionUser();
+  if (localUser) {
+    return resolveExistingUser(localUser);
+  }
+
+  const clerkId = await getClerkUserId();
+  if (!clerkId) {
+    return null;
+  }
 
   const found = await db.user.findUnique({ where: { clerkId } });
   if (found) {
-    // A timed suspension lifts on the member's first visit after it ends.
-    // Loaded lazily: role-service imports this module.
-    const existing = suspensionHasEnded(found)
-      ? await (await import("./role-service")).liftEndedSuspension(found)
-      : found;
-    const expired = await expireMembershipIfNeeded(existing.id);
-    const fresh = expired
-      ? ((await db.user.findUnique({ where: { id: existing.id } })) ?? existing)
-      : existing;
-    // A verified member whose identity fields lag the role is fixed on the spot (lazy: that
-    // module imports role-service too).
-    const healed =
-      fresh.role === Role.VERIFIED_USER
-        ? await (await import("../identity-override")).healVerifiedRole(fresh)
-        : fresh;
-    const user = await touchLastSeen(healed);
-    return { clerkId, user, role: user.role };
+    return resolveExistingUser(found);
   }
 
   const clerkUser = await currentUser();
@@ -178,6 +212,7 @@ export async function mirrorRoleToClerk(
   clerkId: string,
   user: Pick<User, "role" | "kycStatus" | "panVerified">
 ): Promise<void> {
+  if (!clerkId.startsWith("user_")) return;
   try {
     const client = await clerkClient();
     const metadata: ClerkPublicMetadata = {

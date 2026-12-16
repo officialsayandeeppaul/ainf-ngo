@@ -310,3 +310,88 @@ export function IdentityAdminControls({
     </div>
   );
 }
+
+/** Issues or resets a temporary password that forces personal setup at next sign-in. */
+export function ResetTempPasswordButton({
+  userId,
+  mustChangePassword,
+  hasPassword,
+}: {
+  userId: string;
+  mustChangePassword: boolean;
+  hasPassword: boolean;
+}) {
+  const router = useRouter();
+  const [pending, startTransition] = useTransition();
+  const [open, setOpen] = useState(false);
+  const [busy, setBusy] = useState(false);
+  const [tempPassword, setTempPassword] = useState("");
+  const [error, setError] = useState<string | null>(null);
+  const [done, setDone] = useState<string | null>(null);
+
+  async function submit() {
+    setBusy(true);
+    setError(null);
+    const trimmed = tempPassword.trim();
+    const { ok, payload } = await postJson(
+      `/api/admin/users/${encodeURIComponent(userId)}/password`,
+      trimmed ? { tempPassword: trimmed } : {}
+    );
+    setBusy(false);
+    if (!ok) {
+      setError(typeof payload.message === "string" ? payload.message : "Could not reset temporary password.");
+      return;
+    }
+    setOpen(false);
+    setTempPassword("");
+    setDone("Temporary password set. Member must set a new password at next sign-in.");
+    startTransition(() => router.refresh());
+  }
+
+  return (
+    <div style={{ display: "inline-flex", flexDirection: "column", gap: 6 }}>
+      <button
+        type="button"
+        className="pt-btn pt-btn--secondary"
+        disabled={pending}
+        onClick={() => {
+          setError(null);
+          setDone(null);
+          setOpen(true);
+        }}
+      >
+        {hasPassword ? (mustChangePassword ? "Re-issue temp password" : "Reset to temp password") : "Set temp password"}
+      </button>
+      {done ? <span className="pt-hint">{done}</span> : null}
+
+      <ConfirmDialog
+        open={open}
+        title="Set a temporary password?"
+        body="Active sessions are signed out and the member will be required to choose their own password as soon as they sign in with this temporary password."
+        confirmLabel="Confirm temp password"
+        busy={busy}
+        onCancel={() => {
+          if (!busy) {
+            setOpen(false);
+            setError(null);
+          }
+        }}
+        onConfirm={() => void submit()}
+      >
+        <label className="pt-label" htmlFor={`temp-password-${userId}`}>
+          Temporary password (optional — leave blank for default)
+        </label>
+        <input
+          id={`temp-password-${userId}`}
+          type="text"
+          className="pt-input"
+          autoComplete="off"
+          placeholder="Leave blank for default temp password"
+          value={tempPassword}
+          onChange={(event) => setTempPassword(event.target.value)}
+        />
+        {error ? <p className="pt-alert pt-alert--error">{error}</p> : null}
+      </ConfirmDialog>
+    </div>
+  );
+}

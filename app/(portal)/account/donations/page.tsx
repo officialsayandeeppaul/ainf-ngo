@@ -2,6 +2,7 @@ import type { Metadata } from "next";
 import Link from "next/link";
 import { DonationStatus } from "@prisma/client";
 import { requirePageAuth } from "@/lib/auth/guard";
+import { isMobileAccountEmail } from "@/lib/account-contact";
 import { isClerkConfigured, isDatabaseConfigured } from "@/lib/env";
 import { DashShell } from "@/components/portal/DashShell";
 import { SetupNotice } from "@/components/portal/SetupNotice";
@@ -44,8 +45,10 @@ export default async function AccountDonationsPage() {
       <main className="pt-main">
         <h1 className="pt-title">Your donations</h1>
         <p className="pt-subtitle">
-          Every donation made with <strong>{user.email}</strong>. Open a receipt to view, print, or download it as a
-          locked PDF.
+          {isMobileAccountEmail(user.email)
+            ? "Every donation linked to your account."
+            : <>Every donation made with <strong>{user.email}</strong>.</>}{" "}
+          Open a receipt to view, print, or download it as a locked PDF.
           Membership plans are on the{" "}
           <Link href="/account/membership" className="pt-link">Your plan</Link> page.
         </p>

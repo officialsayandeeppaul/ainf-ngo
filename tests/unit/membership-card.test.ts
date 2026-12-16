@@ -12,6 +12,7 @@ import {
   escapeXml,
   formatCardRegNo,
   isCardToken,
+  isValidCardRegNo,
   memberDisplayName,
   nextCardRegNo,
   parseCardRegNo,
@@ -45,6 +46,10 @@ describe("card numbers and tokens", () => {
     expect(nextCardRegNo(null, 2026)).toBe("AINF-2026-0001");
     expect(nextCardRegNo("AINF-2026-0009", 2026)).toBe("AINF-2026-0010");
     expect(nextCardRegNo("AINF-2025-0099", 2026)).toBe("AINF-2026-0001");
+    expect(isValidCardRegNo("AINF-2026-0007")).toBe(true);
+    expect(isValidCardRegNo("AINF009557")).toBe(true);
+    expect(isValidCardRegNo("AINF280987")).toBe(true);
+    expect(isValidCardRegNo("AINF-26-7")).toBe(false);
   });
 
   it("rejects a guessable or short scan token", () => {
@@ -195,6 +200,29 @@ describe("card artwork", () => {
     expect(front).toContain('x="813"');
     expect(front).not.toContain("img.clerk");
     expect(qrModules(art.verifyUrl).size).toBeGreaterThan(20);
+  });
+
+  it("renders imported sheet designations and compact sheet regNos cleanly", () => {
+    const front = renderFrontSvg(
+      cardArtworkForUser({
+        firstName: "Ratan Kumar",
+        lastName: null,
+        email: "app-app1@member.theainf.in",
+        phone: "+919876543210",
+        designation: "OBSERVER",
+        fatherName: "Mohan",
+        address: "Nala",
+        imageUrl: null,
+        regNo: "AINF280987",
+        token: "abcdefghijklmnopqrstuvwx",
+        tierName: "OBSERVER",
+        issuedAt: now,
+        expiresAt: new Date("2031-07-12T23:59:59.000Z"),
+      })
+    );
+    expect(front).toContain("AINF280987");
+    expect(front).toContain("OBSERVER");
+    expect(front).toContain("RATAN KUMAR");
   });
 
   it("embeds a passport photo inside the Word photo slot", () => {

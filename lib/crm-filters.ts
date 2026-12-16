@@ -1,4 +1,5 @@
 import { KycStatus, Prisma, Role, UserStatus } from "@prisma/client";
+import { hashAadhaar, normalizeAadhaarDigits } from "./member-auth";
 
 export const CRM_PAGE_SIZE = 24;
 
@@ -82,6 +83,7 @@ export function crmUserWhere(query: CrmQuery, now = new Date()): Prisma.UserWher
   if (query.plan) and.push({ membershipTierId: query.plan });
 
   if (query.q) {
+    const aadhaarDigits = normalizeAadhaarDigits(query.q);
     and.push({
       OR: [
         { email: { contains: query.q, mode: "insensitive" } },
@@ -89,6 +91,11 @@ export function crmUserWhere(query: CrmQuery, now = new Date()): Prisma.UserWher
         { lastName: { contains: query.q, mode: "insensitive" } },
         { clerkId: { contains: query.q, mode: "insensitive" } },
         { phone: { contains: query.q } },
+        { applicationNo: { contains: query.q, mode: "insensitive" } },
+        { designation: { contains: query.q, mode: "insensitive" } },
+        { aadhaarLast4: { contains: query.q } },
+        { membershipCard: { is: { regNo: { contains: query.q, mode: "insensitive" } } } },
+        ...(aadhaarDigits ? [{ aadhaarHash: hashAadhaar(aadhaarDigits) }] : []),
       ],
     });
   }

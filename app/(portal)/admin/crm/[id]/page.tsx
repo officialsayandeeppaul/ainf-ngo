@@ -1,7 +1,8 @@
 import type { Metadata } from "next";
 import Link from "next/link";
 import { notFound } from "next/navigation";
-import { KycStatus, MembershipChangeKind, PanStatus, PaymentInterestStatus, Prisma } from "@prisma/client";
+import { Role, KycStatus, MembershipChangeKind, PanStatus, PaymentInterestStatus, Prisma } from "@prisma/client";
+import { maskAadhaarLast4 } from "@/lib/member-auth";
 import { AuditAction } from "@/lib/audit";
 import { auditActionLabel, auditChips, shortId } from "@/lib/audit-display";
 import { requirePageSuperAdmin } from "@/lib/auth/guard";
@@ -32,7 +33,7 @@ import { SetupNotice } from "@/components/portal/SetupNotice";
 import { KycBadge, PanBadge, UserStatusBadge } from "@/components/portal/StatusBadge";
 import { MembershipIdCard } from "@/components/portal/MembershipIdCard";
 import { MembershipAdminControls, UserJourney } from "@/components/portal/UserJourney";
-import { GrantMembershipButton, IdentityAdminControls } from "@/components/portal/MemberAdminTools";
+import { GrantMembershipButton, IdentityAdminControls, ResetTempPasswordButton } from "@/components/portal/MemberAdminTools";
 import { identityReadyForMembership } from "@/lib/donation-rules";
 import { interestLabel } from "@/lib/payment-interest";
 import { getVerificationPolicy } from "@/lib/verification-policy";
@@ -423,6 +424,24 @@ export default async function AdminCrmDossierPage({
               <dd>{member.lastSeenAt ? formatDayTime(member.lastSeenAt) : "Never"}</dd>
               <dt>Phone on file</dt>
               <dd>{phoneMask ?? "—"}</dd>
+              <dt>Application No.</dt>
+              <dd>{member.applicationNo ?? "—"}</dd>
+              <dt>Designation</dt>
+              <dd>{member.designation ?? "—"}</dd>
+              <dt>Aadhaar ID</dt>
+              <dd>{member.aadhaarLast4 ? maskAadhaarLast4(member.aadhaarLast4) : "—"}</dd>
+              <dt>Father&apos;s Name</dt>
+              <dd>{member.fatherName ?? "—"}</dd>
+              <dt>Area / Address</dt>
+              <dd>{member.address ?? "—"}</dd>
+              <dt>Password status</dt>
+              <dd>
+                {member.mustChangePassword
+                  ? "Temporary password pending setup"
+                  : member.passwordHash
+                    ? "Personal password set"
+                    : "Clerk / OTP sign-in"}
+              </dd>
               <dt>Clerk id</dt>
               <dd>
                 <code>{shortId(member.clerkId)}</code>
@@ -438,6 +457,13 @@ export default async function AdminCrmDossierPage({
                 firstName={member.firstName}
                 suspension={suspensionForAdmin(member)}
               />
+              {member.role !== Role.SUPER_ADMIN ? (
+                <ResetTempPasswordButton
+                  userId={member.id}
+                  mustChangePassword={member.mustChangePassword}
+                  hasPassword={Boolean(member.passwordHash)}
+                />
+              ) : null}
             </div>
           </section>
 

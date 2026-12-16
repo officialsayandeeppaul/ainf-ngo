@@ -174,7 +174,7 @@ export default async function AdminCrmPage({
                 name="q"
                 className="pt-input"
                 defaultValue={query.q}
-                placeholder="Email, name, phone, or Clerk id"
+                placeholder="Name, mobile, Aadhaar, Regd. No., or email"
               />
             </div>
             <div>

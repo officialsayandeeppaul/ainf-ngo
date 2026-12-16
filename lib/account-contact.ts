@@ -6,9 +6,11 @@
  */
 
 const MOBILE_ACCOUNT_EMAIL = /@mobile\.theainf\.in$/i;
+const MEMBER_ACCOUNT_EMAIL = /@member\.theainf\.in$/i;
 
 export function isMobileAccountEmail(email: string): boolean {
-  return MOBILE_ACCOUNT_EMAIL.test(email.trim());
+  const trimmed = email.trim();
+  return MOBILE_ACCOUNT_EMAIL.test(trimmed) || MEMBER_ACCOUNT_EMAIL.test(trimmed);
 }
 
 /** "+91 9876543210" for Indian numbers stored with or without the code; other numbers as stored. */
@@ -20,10 +22,20 @@ export function displayPhone(phone: string | null | undefined): string | null {
   return local ? `+91 ${local}` : raw;
 }
 
-/** What to print under a member's name: their email, or their mobile for mobile sign-ups. */
-export function contactLine(user: { email: string; phone: string | null }): string {
+/** What to print under a member's name: their email, or their mobile / Aadhaar / application no for non-email accounts. */
+export function contactLine(user: {
+  email: string;
+  phone: string | null;
+  aadhaarLast4?: string | null;
+  applicationNo?: string | null;
+}): string {
   if (!isMobileAccountEmail(user.email)) return user.email;
-  return displayPhone(user.phone) ?? `+91 ${user.email.split("@")[0]}`;
+  const phone = displayPhone(user.phone);
+  if (phone) return phone;
+  if (MOBILE_ACCOUNT_EMAIL.test(user.email.trim())) return `+91 ${user.email.split("@")[0]}`;
+  if (user.aadhaarLast4) return `Aadhaar ····${user.aadhaarLast4}`;
+  if (user.applicationNo) return `App #${user.applicationNo}`;
+  return "Member account";
 }
 
 /** wa.me link for an Indian mobile (or a full international number); null when there is no usable number. */

@@ -1,4 +1,5 @@
 import { Resend } from "resend";
+import { isMobileAccountEmail } from "./account-contact";
 import { formatInr } from "./membership";
 import { NON_REFUNDABLE_DONATION, NON_REFUNDABLE_MEMBERSHIP, NON_REFUNDABLE_PAYMENT } from "./payment-policy";
 import type { User } from "@prisma/client";
@@ -68,6 +69,9 @@ async function deliver(params: {
   html: string;
   text: string;
 }): Promise<EmailResult> {
+  if (isMobileAccountEmail(params.to)) {
+    return { sent: false, error: "no_email", code: "not_configured" };
+  }
   const resend = getClient();
   if (!resend) {
     console.warn(`[email] skipped "${params.subject}" — RESEND_API_KEY not set`);

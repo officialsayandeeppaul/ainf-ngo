@@ -1,18 +1,28 @@
 "use client";
 
-import { useState } from "react";
-import { SignIn, SignUp } from "@clerk/nextjs";
+import { useEffect, useState } from "react";
+import { SignIn, SignUp, useAuth } from "@clerk/nextjs";
 import { MobileAuth } from "@/components/portal/MobileAuth";
 
 export function AuthMethod({
   initialMode,
   next,
+  initialMethod = "email",
 }: {
   initialMode: "sign-in" | "sign-up";
   next: string;
+  initialMethod?: "email" | "mobile";
 }) {
   const [mode, setMode] = useState<"sign-in" | "sign-up">(initialMode);
-  const [method, setMethod] = useState<"email" | "mobile">("email");
+  const [method, setMethod] = useState<"email" | "mobile">(initialMethod);
+  const { isSignedIn } = useAuth();
+
+  // If the user completes a Clerk email sign-in, clear any prior local member session cookie.
+  useEffect(() => {
+    if (method === "email" && isSignedIn) {
+      void fetch("/api/auth/sign-out", { method: "POST" }).catch(() => undefined);
+    }
+  }, [method, isSignedIn]);
 
   function switchMode() {
     const nextMode = mode === "sign-in" ? "sign-up" : "sign-in";
@@ -38,7 +48,7 @@ export function AuthMethod({
           aria-pressed={method === "mobile"}
           onClick={() => setMethod("mobile")}
         >
-          Mobile
+          {mode === "sign-in" ? "Mobile / Aadhaar" : "Mobile"}
         </button>
       </div>
       {method === "email" ? (

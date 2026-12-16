@@ -11,9 +11,9 @@ import {
   canIssueMembershipCard,
   cardVerifyVerdict,
   isCardToken,
+  isValidCardRegNo,
   memberDisplayName,
   nextCardRegNo,
-  parseCardRegNo,
   renderBackSvg,
   renderFrontSvg,
   type CardArtworkInput,
@@ -67,6 +67,7 @@ export function cardArtworkForUser(input: {
   phone: string | null;
   fatherName?: string | null;
   address?: string | null;
+  designation?: string | null;
   imageUrl: string | null;
   photoHref?: string | null;
   regNo: string;
@@ -80,7 +81,7 @@ export function cardArtworkForUser(input: {
     fatherName: input.fatherName?.trim() || "—",
     regNo: input.regNo,
     address: input.address?.trim() || "—",
-    designation: input.tierName,
+    designation: input.designation?.trim() || input.tierName,
     mobile: cardMobile(input.phone),
     photoUrl: input.photoHref ?? null,
     verifyUrl: cardVerifyUrl(input.token),
@@ -128,7 +129,7 @@ export async function photoHrefFor(input: {
         : path.join(process.cwd(), "public", input.cardPhotoPath.replace(/^\/+/, ""))
     );
   }
-  if (input.regNo && parseCardRegNo(input.regNo)) {
+  if (input.regNo && isValidCardRegNo(input.regNo)) {
     candidates.push(path.join(cardRootDir(), input.regNo, "photo.jpg"));
   }
   for (const abs of candidates) {
@@ -152,11 +153,12 @@ type StoredCard = {
 };
 
 type LookupRow = {
-  userId: string;
+  userId?: string;
   expiresAt: Date | string;
   regNo: string | null;
   firstName: string | null;
   lastName: string | null;
+  designation?: string | null;
   status: "ACTIVE" | "SUSPENDED" | "BANNED";
   membershipTierId: string | null;
   membershipExpiresAt: Date | string | null;
@@ -183,6 +185,7 @@ export function cardFromLookupRow(row: LookupRow | null) {
     user: {
       firstName: row.firstName,
       lastName: row.lastName,
+      designation: row.designation ?? null,
       status: row.status,
       membershipTierId: row.membershipTierId,
       membershipExpiresAt: asDate(row.membershipExpiresAt),
@@ -259,10 +262,10 @@ export async function issueMembershipCard(userId: string): Promise<IssuedMembers
   if (!canIssueMembershipCard(user)) return null;
 
   const year = user.membershipExpiresAt.getUTCFullYear();
-  const issuedAt = user.membershipCard?.issuedAt ?? new Date();
+  const issuedAt = user.membershipCard?.issuedAt ?? user.membershipPeriodStartedAt ?? new Date();
   const token = user.membershipCard?.token ?? randomToken(18);
   const regNo = user.membershipCard?.regNo ?? (await allocateRegNo(year));
-  if (!parseCardRegNo(regNo)) throw new Error("Allocated an invalid membership card number.");
+  if (!isValidCardRegNo(regNo)) throw new Error("Allocated an invalid membership card number.");
 
   const art = cardArtworkForUser({
     firstName: user.firstName,
@@ -271,6 +274,7 @@ export async function issueMembershipCard(userId: string): Promise<IssuedMembers
     phone: user.phone,
     fatherName: user.fatherName,
     address: user.address,
+    designation: user.designation,
     imageUrl: user.imageUrl,
     photoHref: await photoHrefFor({ userId, cardPhotoPath: user.cardPhotoPath, regNo }),
     regNo,
@@ -331,6 +335,7 @@ export function previewMembershipCard(input: {
   phone: string | null;
   fatherName?: string | null;
   address?: string | null;
+  designation?: string | null;
   imageUrl: string | null;
   photoHref?: string | null;
   membershipExpiresAt: Date | null;
@@ -350,6 +355,7 @@ export function previewMembershipCard(input: {
     phone: input.phone,
     fatherName: input.fatherName,
     address: input.address,
+    designation: input.designation,
     imageUrl: input.imageUrl,
     photoHref: input.photoHref,
     regNo: input.membershipCard.regNo,
@@ -470,6 +476,7 @@ export async function lookupMembershipCard(token: string | null | undefined) {
         c."regNo",
         u."firstName",
         u."lastName",
+        u.designation,
         u.status,
         u."membershipTierId",
         u."membershipExpiresAt",
@@ -488,7 +495,7 @@ export async function lookupMembershipCard(token: string | null | undefined) {
     const regNo = row?.regNo?.trim() || null;
     // The card is drawn from the database on every check (photo included), so
     // it shows the same card the member holds; nothing depends on cached files.
-    const frontSvg = row && card && regNo && parseCardRegNo(regNo) ? await liveFrontSvg(row.userId) : null;
+    const frontSvg = row?.userId && card && regNo && isValidCardRegNo(regNo) ? await liveFrontSvg(row.userId) : null;
     return { ...verdict, card, regNo, photoUrl: null, frontSvg, frontUrl: null, dbError: false };
   } catch (error) {
     console.error("[membership-card] lookup failed", error);

@@ -44,7 +44,7 @@ describe("parseCrmQuery", () => {
 describe("crmUserWhere", () => {
   const now = new Date("2026-09-03T06:00:00.000Z");
 
-  it("searches email, name, clerk id, and phone together", () => {
+  it("searches email, name, clerk id, phone, application no, designation, and card reg no together", () => {
     const where = crmUserWhere(parseCrmQuery({ q: "Ada" }), now);
     expect(where).toEqual({
       OR: [
@@ -53,6 +53,10 @@ describe("crmUserWhere", () => {
         { lastName: { contains: "Ada", mode: "insensitive" } },
         { clerkId: { contains: "Ada", mode: "insensitive" } },
         { phone: { contains: "Ada" } },
+        { applicationNo: { contains: "Ada", mode: "insensitive" } },
+        { designation: { contains: "Ada", mode: "insensitive" } },
+        { aadhaarLast4: { contains: "Ada" } },
+        { membershipCard: { is: { regNo: { contains: "Ada", mode: "insensitive" } } } },
       ],
     });
   });

@@ -31,9 +31,12 @@ const emailUser = { email: "mina@example.com", phone: null, firstName: "Mina" };
 describe("how a member is reached", () => {
   it("shows the mobile, not the placeholder address, for mobile sign-ups", () => {
     expect(isMobileAccountEmail("9876543210@mobile.theainf.in")).toBe(true);
+    expect(isMobileAccountEmail("app-app001@member.theainf.in")).toBe(true);
     expect(isMobileAccountEmail("mina@example.com")).toBe(false);
     expect(contactLine(mobileUser)).toBe("+91 9876543210");
     expect(contactLine({ email: "9876543210@mobile.theainf.in", phone: null })).toBe("+91 9876543210");
+    expect(contactLine({ email: "app-app001@member.theainf.in", phone: null, aadhaarLast4: "4321", applicationNo: "APP001" })).toBe("Aadhaar ····4321");
+    expect(contactLine({ email: "app-app001@member.theainf.in", phone: null, applicationNo: "APP001" })).toBe("App #APP001");
     expect(contactLine(emailUser)).toBe("mina@example.com");
     expect(displayPhone("9876543210")).toBe("+91 9876543210");
   });
