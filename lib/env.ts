@@ -68,6 +68,8 @@ const rawSchema = z.object({
   VERIFICATION_OTP: z.string().optional(),
   /** "true" pauses online checkout regardless of the admin switch (ops kill switch). */
   PAYMENTS_PAUSED: z.string().optional(),
+  /** Official AINF WhatsApp desk/support phone included inside admin-shared credential messages. */
+  OFFICIAL_WHATSAPP_NUMBER: z.string().optional(),
 });
 
 /** Treats "" the same as unset so a placeholder line never reads as configured. */
@@ -137,6 +139,15 @@ export const isRazorpayConfigured = Boolean(
 );
 export const isRazorpayWebhookConfigured = Boolean(env.RAZORPAY_WEBHOOK_SECRET);
 export const isPaymentsEnvPaused = env.PAYMENTS_PAUSED === "true" || env.PAYMENTS_PAUSED === "1";
+
+/** Normalized digits (e.g. 919876543210) for the official AINF WhatsApp desk number, if set. */
+export const officialWhatsAppDigits: string | null = (() => {
+  const digits = (env.OFFICIAL_WHATSAPP_NUMBER ?? "").replace(/\D/g, "");
+  if (!digits) return null;
+  if (/^[6-9]\d{9}$/.test(digits)) return `91${digits}`;
+  if (/^0[6-9]\d{9}$/.test(digits)) return `91${digits.slice(1)}`;
+  return digits.length >= 10 && digits.length <= 15 ? digits : null;
+})();
 export const isAdminMfaRequired = (() => {
   const raw = env.SUPER_ADMIN_REQUIRE_MFA;
   if (raw === "true" || raw === "1") return true;

@@ -8,6 +8,8 @@ const ACTION_LABEL: Record<string, string> = {
   [AuditAction.UserCreated]: "User created",
   [AuditAction.UserUpdated]: "User updated",
   [AuditAction.UserDeleted]: "User deleted",
+  [AuditAction.UsersExported]: "Members exported",
+  [AuditAction.WhatsAppShared]: "Shared via WhatsApp",
   [AuditAction.RoleChanged]: "Role changed",
   [AuditAction.UserSuspended]: "User suspended",
   [AuditAction.UserReinstated]: "User reinstated",

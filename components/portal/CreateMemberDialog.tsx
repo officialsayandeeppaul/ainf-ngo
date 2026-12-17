@@ -4,6 +4,7 @@ import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useEffect, useId, useState, useTransition, type FormEvent } from "react";
 import { createPortal } from "react-dom";
+import { WhatsAppCredentialBox } from "@/components/portal/WhatsAppShareControl";
 
 const DESIGNATION_OPTIONS = [
   { value: "MEMBER", label: "MEMBER" },
@@ -15,6 +16,8 @@ const DESIGNATION_OPTIONS = [
 type CreatedSummary = {
   id: string;
   applicationNo: string;
+  phone: string | null;
+  aadhaarLast4: string | null;
   firstName: string;
   lastName: string | null;
   designation: string | null;
@@ -25,7 +28,7 @@ type CreatedSummary = {
 };
 
 /** Modal form allowing a super admin to manually create and verify any member with temp password and ID card. */
-export function CreateMemberDialog() {
+export function CreateMemberDialog({ officialWhatsApp = null }: { officialWhatsApp?: string | null }) {
   const router = useRouter();
   const titleId = useId();
   const [mounted, setMounted] = useState(false);
@@ -204,6 +207,20 @@ export function CreateMemberDialog() {
                       {created.regNo ? <div>Regd. No.: <code>{created.regNo}</code></div> : null}
                       <div>Temporary password: <code>{created.tempPassword}</code> (must change on first sign-in)</div>
                     </div>
+                    <WhatsAppCredentialBox
+                      userId={created.id}
+                      member={{
+                        memberName: [created.firstName, created.lastName].filter(Boolean).join(" "),
+                        designation: created.designation,
+                        applicationNo: created.applicationNo,
+                        regNo: created.regNo,
+                        phone: created.phone,
+                        aadhaarLast4: created.aadhaarLast4,
+                        tempPassword: created.tempPassword,
+                        cardToken: created.cardToken,
+                        officialWhatsApp,
+                      }}
+                    />
                     <div className="pt-btn-row" style={{ marginTop: 10 }}>
                       <Link href={`/admin/crm/${created.id}`} className="pt-btn pt-btn--sm pt-btn--secondary">
                         Open CRM dossier

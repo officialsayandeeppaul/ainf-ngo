@@ -69,5 +69,5 @@ export async function POST(request: Request, { params }: { params: Promise<{ id:
     metadata: { source: "admin_temp_password_reset" },
   });
 
-  return Response.json({ ok: true });
+  return Response.json({ ok: true, tempPassword });
 }

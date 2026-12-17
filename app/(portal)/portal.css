@@ -3835,6 +3835,59 @@ html.pt-modal-open {
   }
 }
 
+.pt-page-head__actions {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px;
+}
+
+.pt-btn--whatsapp {
+  background: #16a34a;
+  color: #ffffff;
+  border-color: #15803d;
+  text-decoration: none;
+}
+
+.pt-btn--whatsapp:hover {
+  background: #15803d;
+  color: #ffffff;
+}
+
+.pt-wa-share-box {
+  margin-top: 10px;
+  padding: 10px 12px;
+  border-radius: var(--radius-sm);
+  border: 1px solid #bbf7d0;
+  background: #f0fdf4;
+}
+
+.pt-wa-share-box__head {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: space-between;
+  align-items: center;
+  gap: 8px;
+}
+
+.pt-export-cols-grid {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: 7px;
+}
+
+@media (max-width: 860px) {
+  .pt-export-cols-grid {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+}
+
+@media (max-width: 640px) {
+  .pt-export-cols-grid {
+    grid-template-columns: minmax(0, 1fr);
+  }
+}
+
 .pt-modal.is-open .pt-modal__panel {
   opacity: 1;
   transform: none;

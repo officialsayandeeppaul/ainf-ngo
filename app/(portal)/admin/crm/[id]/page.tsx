@@ -2,12 +2,12 @@ import type { Metadata } from "next";
 import Link from "next/link";
 import { notFound } from "next/navigation";
 import { Role, KycStatus, MembershipChangeKind, PanStatus, PaymentInterestStatus, Prisma } from "@prisma/client";
-import { maskAadhaarLast4 } from "@/lib/member-auth";
+import { DEFAULT_MEMBER_TEMP_PASSWORD, maskAadhaarLast4 } from "@/lib/member-auth";
 import { AuditAction } from "@/lib/audit";
 import { auditActionLabel, auditChips, shortId } from "@/lib/audit-display";
 import { requirePageSuperAdmin } from "@/lib/auth/guard";
 import { db } from "@/lib/db";
-import { isClerkConfigured, isDatabaseConfigured } from "@/lib/env";
+import { isClerkConfigured, isDatabaseConfigured, officialWhatsAppDigits } from "@/lib/env";
 import { formatDay, formatDayTime } from "@/lib/format-date";
 import { paidByMonth } from "@/lib/crm-metrics";
 import { formatInr } from "@/lib/membership";
@@ -39,6 +39,7 @@ import {
   IdentityAdminControls,
   ResetTempPasswordButton,
 } from "@/components/portal/MemberAdminTools";
+import { QuickWhatsAppButton } from "@/components/portal/WhatsAppShareControl";
 import { identityReadyForMembership } from "@/lib/donation-rules";
 import { interestLabel } from "@/lib/payment-interest";
 import { getVerificationPolicy } from "@/lib/verification-policy";
@@ -142,6 +143,7 @@ export default async function AdminCrmDossierPage({
       kycVerifications: { orderBy: { createdAt: "desc" }, take: VERIFY_LIST_CAP },
       panVerifications: { orderBy: { createdAt: "desc" }, take: VERIFY_LIST_CAP },
       membershipTier: true,
+      membershipCard: { select: { regNo: true, token: true } },
       membershipOrders: {
         orderBy: { createdAt: "desc" },
         take: ORDER_LIST_CAP,
@@ -468,7 +470,32 @@ export default async function AdminCrmDossierPage({
                     userId={member.id}
                     mustChangePassword={member.mustChangePassword}
                     hasPassword={Boolean(member.passwordHash)}
+                    memberName={[member.firstName, member.lastName].filter(Boolean).join(" ") || "Member"}
+                    designation={member.designation}
+                    applicationNo={member.applicationNo}
+                    regNo={member.membershipCard?.regNo ?? null}
+                    phone={member.phone}
+                    aadhaarLast4={member.aadhaarLast4}
+                    cardToken={member.membershipCard?.token ?? null}
+                    officialWhatsApp={officialWhatsAppDigits}
+                    defaultTempPasswordHint={DEFAULT_MEMBER_TEMP_PASSWORD}
                   />
+                  {!member.mustChangePassword ? (
+                    <QuickWhatsAppButton
+                      userId={member.id}
+                      label="Share on WhatsApp"
+                      member={{
+                        memberName: [member.firstName, member.lastName].filter(Boolean).join(" ") || "Member",
+                        designation: member.designation,
+                        applicationNo: member.applicationNo,
+                        regNo: member.membershipCard?.regNo ?? null,
+                        phone: member.phone,
+                        aadhaarLast4: member.aadhaarLast4,
+                        cardToken: member.membershipCard?.token ?? null,
+                        officialWhatsApp: officialWhatsAppDigits,
+                      }}
+                    />
+                  ) : null}
                   <FeatureOnTeamButton userId={member.id} featured={member.featuredOnTeam} />
                 </>
               ) : null}

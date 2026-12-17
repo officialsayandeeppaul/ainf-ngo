@@ -5,6 +5,7 @@ import { useRouter } from "next/navigation";
 import { ConfirmDialog } from "@/components/portal/ConfirmDialog";
 import { PortalDateField } from "@/components/portal/PortalDateField";
 import { PortalSelect } from "@/components/portal/PortalSelect";
+import { QuickWhatsAppButton, WhatsAppCredentialBox } from "@/components/portal/WhatsAppShareControl";
 
 export type GrantTier = { id: string; name: string; badge: string; active: boolean };
 
@@ -317,16 +318,35 @@ export function ResetTempPasswordButton({
   userId,
   mustChangePassword,
   hasPassword,
+  memberName,
+  designation = null,
+  applicationNo = null,
+  regNo = null,
+  phone = null,
+  aadhaarLast4 = null,
+  cardToken = null,
+  officialWhatsApp = null,
+  defaultTempPasswordHint = null,
 }: {
   userId: string;
   mustChangePassword: boolean;
   hasPassword: boolean;
+  memberName?: string;
+  designation?: string | null;
+  applicationNo?: string | null;
+  regNo?: string | null;
+  phone?: string | null;
+  aadhaarLast4?: string | null;
+  cardToken?: string | null;
+  officialWhatsApp?: string | null;
+  defaultTempPasswordHint?: string | null;
 }) {
   const router = useRouter();
   const [pending, startTransition] = useTransition();
   const [open, setOpen] = useState(false);
   const [busy, setBusy] = useState(false);
   const [tempPassword, setTempPassword] = useState("");
+  const [issuedPassword, setIssuedPassword] = useState<string | null>(null);
   const [error, setError] = useState<string | null>(null);
   const [done, setDone] = useState<string | null>(null);
 
@@ -343,27 +363,70 @@ export function ResetTempPasswordButton({
       setError(typeof payload.message === "string" ? payload.message : "Could not reset temporary password.");
       return;
     }
+    const assigned = typeof payload.tempPassword === "string" ? payload.tempPassword : trimmed || null;
     setOpen(false);
     setTempPassword("");
-    setDone("Temporary password set. Member must set a new password at next sign-in.");
+    setIssuedPassword(assigned);
+    setDone(
+      assigned
+        ? `Temporary password set to ${assigned}. Member must set a new password at next sign-in.`
+        : "Temporary password set. Member must set a new password at next sign-in."
+    );
     startTransition(() => router.refresh());
   }
 
   return (
     <div style={{ display: "inline-flex", flexDirection: "column", gap: 6 }}>
-      <button
-        type="button"
-        className="pt-btn pt-btn--secondary"
-        disabled={pending}
-        onClick={() => {
-          setError(null);
-          setDone(null);
-          setOpen(true);
-        }}
-      >
-        {hasPassword ? (mustChangePassword ? "Re-issue temp password" : "Reset to temp password") : "Set temp password"}
-      </button>
+      <div className="pt-btn-row">
+        <button
+          type="button"
+          className="pt-btn pt-btn--secondary"
+          disabled={pending}
+          onClick={() => {
+            setError(null);
+            setDone(null);
+            setOpen(true);
+          }}
+        >
+          {hasPassword ? (mustChangePassword ? "Re-issue temp password" : "Reset to temp password") : "Set temp password"}
+        </button>
+        {memberName && (mustChangePassword || issuedPassword) ? (
+          <QuickWhatsAppButton
+            userId={userId}
+            label="Send temp password on WhatsApp"
+            member={{
+              memberName,
+              designation,
+              applicationNo,
+              regNo,
+              phone,
+              aadhaarLast4,
+              tempPassword: issuedPassword,
+              mustChangePassword: mustChangePassword || Boolean(issuedPassword),
+              defaultTempPasswordHint,
+              cardToken,
+              officialWhatsApp,
+            }}
+          />
+        ) : null}
+      </div>
       {done ? <span className="pt-hint">{done}</span> : null}
+      {issuedPassword && memberName ? (
+        <WhatsAppCredentialBox
+          userId={userId}
+          member={{
+            memberName,
+            designation,
+            applicationNo,
+            regNo,
+            phone,
+            aadhaarLast4,
+            tempPassword: issuedPassword,
+            cardToken,
+            officialWhatsApp,
+          }}
+        />
+      ) : null}
 
       <ConfirmDialog
         open={open}

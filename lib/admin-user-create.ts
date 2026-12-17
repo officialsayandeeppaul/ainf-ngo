@@ -57,6 +57,8 @@ export type AdminCreateMemberResult =
         id: string;
         applicationNo: string;
         email: string;
+        phone: string | null;
+        aadhaarLast4: string | null;
         firstName: string;
         lastName: string | null;
         role: Role;
@@ -355,6 +357,8 @@ export async function createMemberByAdmin(params: {
       role: true,
       designation: true,
       featuredOnTeam: true,
+      phone: true,
+      aadhaarLast4: true,
     },
   });
 
@@ -423,6 +427,8 @@ export async function createMemberByAdmin(params: {
       id: created.id,
       applicationNo,
       email: created.email,
+      phone: created.phone,
+      aadhaarLast4: created.aadhaarLast4,
       firstName: created.firstName ?? firstName,
       lastName: created.lastName,
       role: created.role,

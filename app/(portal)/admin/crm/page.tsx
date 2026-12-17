@@ -5,9 +5,10 @@ import { requirePageSuperAdmin } from "@/lib/auth/guard";
 import { CRM_PAGE_SIZE, crmListHref, crmUserOrder, crmUserWhere, parseCrmQuery } from "@/lib/crm-filters";
 import { paidByMonth, paidByPlan } from "@/lib/crm-metrics";
 import { db } from "@/lib/db";
-import { isClerkConfigured, isDatabaseConfigured } from "@/lib/env";
+import { isClerkConfigured, isDatabaseConfigured, officialWhatsAppDigits } from "@/lib/env";
 import { formatDay, formatDayTime } from "@/lib/format-date";
 import { formatInr } from "@/lib/membership";
+import { DEFAULT_MEMBER_TEMP_PASSWORD } from "@/lib/member-auth";
 import { expireDueMemberships } from "@/lib/membership-pay";
 import { membershipIsLive } from "@/lib/membership-state";
 import { UserRowActions } from "@/components/portal/AdminActions";
@@ -17,6 +18,8 @@ import { normalizeDonorEmail } from "@/lib/user-donations";
 import { kycLabel } from "@/lib/plain-labels";
 import { CrmBars, CrmSpark, CrmStat } from "@/components/portal/CrmCharts";
 import { CreateMemberDialog } from "@/components/portal/CreateMemberDialog";
+import { ExportMembersDialog } from "@/components/portal/ExportMembersDialog";
+import { QuickWhatsAppButton } from "@/components/portal/WhatsAppShareControl";
 import { DashShell } from "@/components/portal/DashShell";
 import { Pagination } from "@/components/portal/Pagination";
 import { RoleBadge } from "@/components/portal/PortalChrome";
@@ -57,6 +60,7 @@ export default async function AdminCrmPage({
         take: CRM_PAGE_SIZE,
         include: {
           membershipTier: { select: { badge: true, badgeColor: true, name: true } },
+          membershipCard: { select: { regNo: true, token: true } },
         },
       }),
       db.user.count({ where }),
@@ -166,7 +170,14 @@ export default async function AdminCrmPage({
               {total !== everyone ? ` · ${total} match these filters` : ""}.
             </p>
           </div>
-          <CreateMemberDialog />
+          <div className="pt-page-head__actions">
+            <ExportMembersDialog
+              initialQuery={query.q}
+              initialRole={query.role ?? ""}
+              initialStatus={query.status ?? ""}
+            />
+            <CreateMemberDialog officialWhatsApp={officialWhatsAppDigits} />
+          </div>
         </div>
 
         <form method="get" className="pt-card pt-crm-form">
@@ -449,6 +460,25 @@ export default async function AdminCrmPage({
                             <Link href={`/admin/crm/${user.id}`} className="pt-btn pt-btn--sm pt-btn--secondary">
                               Lifecycle
                             </Link>
+                            {user.role !== Role.SUPER_ADMIN ? (
+                              <QuickWhatsAppButton
+                                userId={user.id}
+                                compact
+                                label={user.mustChangePassword ? "WhatsApp pass" : "WhatsApp"}
+                                member={{
+                                  memberName: [user.firstName, user.lastName].filter(Boolean).join(" ") || "Member",
+                                  designation: user.designation,
+                                  applicationNo: user.applicationNo,
+                                  regNo: user.membershipCard?.regNo ?? null,
+                                  phone: user.phone,
+                                  aadhaarLast4: user.aadhaarLast4,
+                                  mustChangePassword: user.mustChangePassword,
+                                  defaultTempPasswordHint: DEFAULT_MEMBER_TEMP_PASSWORD,
+                                  cardToken: user.membershipCard?.token ?? null,
+                                  officialWhatsApp: officialWhatsAppDigits,
+                                }}
+                              />
+                            ) : null}
                             <UserRowActions
                               userId={user.id}
                               role={user.role}

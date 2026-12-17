@@ -48,6 +48,11 @@ const bodySchema = z.discriminatedUnion("action", [
   // The admin told the member themselves (WhatsApp, a call…).
   z.object({ action: z.literal("recordNotice"), channel: z.enum(MANUAL_NOTICE_CHANNELS) }),
   z.object({ action: z.literal("setFeaturedOnTeam"), featured: z.boolean() }),
+  z.object({
+    action: z.literal("recordWhatsAppShare"),
+    hasTempPassword: z.boolean().optional(),
+    targetKind: z.string().max(24).optional(),
+  }),
 ]);
 
 export async function PATCH(request: Request, { params }: { params: Promise<{ id: string }> }) {
@@ -151,6 +156,23 @@ export async function PATCH(request: Request, { params }: { params: Promise<{ id
       metadata: { source: "admin_team_feature", featuredOnTeam: updated.featuredOnTeam },
     });
     return Response.json({ ok: true, featuredOnTeam: updated.featuredOnTeam });
+  }
+
+  if (input.action === "recordWhatsAppShare") {
+    await recordAudit({
+      action: AuditAction.WhatsAppShared,
+      actorUserId: ctx.user.id,
+      actorClerkId: ctx.clerkId,
+      actorRole: ctx.role,
+      targetType: "user",
+      targetId: target.id,
+      context,
+      metadata: {
+        hasTempPassword: Boolean(input.hasTempPassword),
+        targetKind: input.targetKind ?? "member",
+      },
+    });
+    return Response.json({ ok: true });
   }
 
   if (input.action === "resendNotice" || input.action === "recordNotice") {

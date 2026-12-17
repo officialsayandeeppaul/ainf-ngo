@@ -4,7 +4,7 @@ import { Prisma, Role } from "@prisma/client";
 import { AuditAction } from "@/lib/audit";
 import { requirePageSuperAdmin } from "@/lib/auth/guard";
 import { db } from "@/lib/db";
-import { isClerkConfigured, isDatabaseConfigured } from "@/lib/env";
+import { isClerkConfigured, isDatabaseConfigured, officialWhatsAppDigits } from "@/lib/env";
 import {
   emptyOtp,
   otpCountsFromActions,
@@ -20,10 +20,12 @@ import { expireDueMemberships } from "@/lib/membership-pay";
 import { membershipIsLive } from "@/lib/membership-state";
 import { UserRowActions } from "@/components/portal/AdminActions";
 import { contactLine } from "@/lib/account-contact";
-import { hashAadhaar, normalizeAadhaarDigits } from "@/lib/member-auth";
+import { DEFAULT_MEMBER_TEMP_PASSWORD, hashAadhaar, normalizeAadhaarDigits } from "@/lib/member-auth";
 import { suspensionForAdmin } from "@/lib/suspension";
 import { PortalSelect } from "@/components/portal/PortalSelect";
 import { CreateMemberDialog } from "@/components/portal/CreateMemberDialog";
+import { ExportMembersDialog } from "@/components/portal/ExportMembersDialog";
+import { QuickWhatsAppButton } from "@/components/portal/WhatsAppShareControl";
 import { VerifyMethodStack } from "@/components/portal/VerifyMethods";
 
 export const metadata: Metadata = { title: "Users" };
@@ -81,6 +83,7 @@ export default async function AdminUsersPage({
       take: PAGE_SIZE,
       include: {
         membershipTier: { select: { badge: true, badgeColor: true, name: true } },
+        membershipCard: { select: { regNo: true, token: true } },
         kycVerifications: {
           orderBy: { createdAt: "desc" },
           select: { status: true, createdAt: true },
@@ -137,7 +140,10 @@ export default async function AdminUsersPage({
               Clerk immediately; the change is audited with your identity attached.
             </p>
           </div>
-          <CreateMemberDialog />
+          <div className="pt-page-head__actions">
+            <ExportMembersDialog initialQuery={query} initialRole={roleFilter ?? ""} />
+            <CreateMemberDialog officialWhatsApp={officialWhatsAppDigits} />
+          </div>
         </div>
 
         <form method="get" className="pt-card" style={{ marginBottom: 18 }}>
@@ -244,15 +250,36 @@ export default async function AdminUsersPage({
                       </td>
                       <td className="pt-ut-joined">{formatDay(user.createdAt)}</td>
                       <td className="pt-ut-actions">
-                        <UserRowActions
-                          userId={user.id}
-                          role={user.role}
-                          status={user.status}
-                          isSelf={user.id === viewer.id}
-                          contact={{ email: user.email, phone: user.phone }}
-                          firstName={user.firstName}
-                          suspension={suspensionForAdmin(user)}
-                        />
+                        <div className="pt-btn-row" style={{ alignItems: "center" }}>
+                          {user.role !== Role.SUPER_ADMIN ? (
+                            <QuickWhatsAppButton
+                              userId={user.id}
+                              compact
+                              label={user.mustChangePassword ? "WhatsApp pass" : "WhatsApp"}
+                              member={{
+                                memberName: [user.firstName, user.lastName].filter(Boolean).join(" ") || "Member",
+                                designation: user.designation,
+                                applicationNo: user.applicationNo,
+                                regNo: user.membershipCard?.regNo ?? null,
+                                phone: user.phone,
+                                aadhaarLast4: user.aadhaarLast4,
+                                mustChangePassword: user.mustChangePassword,
+                                defaultTempPasswordHint: DEFAULT_MEMBER_TEMP_PASSWORD,
+                                cardToken: user.membershipCard?.token ?? null,
+                                officialWhatsApp: officialWhatsAppDigits,
+                              }}
+                            />
+                          ) : null}
+                          <UserRowActions
+                            userId={user.id}
+                            role={user.role}
+                            status={user.status}
+                            isSelf={user.id === viewer.id}
+                            contact={{ email: user.email, phone: user.phone }}
+                            firstName={user.firstName}
+                            suspension={suspensionForAdmin(user)}
+                          />
+                        </div>
                       </td>
                     </tr>
                   ))}
