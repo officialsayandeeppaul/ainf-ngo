@@ -1278,6 +1278,16 @@ body.ainf-portal b {
   padding-top: 16px;
 }
 
+.pt-card__foot .pt-row-actions,
+.pt-card__foot .pt-row-actions__main {
+  align-items: flex-start;
+  justify-content: flex-start;
+}
+
+.pt-card__foot .pt-row-actions__error {
+  text-align: left;
+}
+
 .pt-card__foot:empty {
   display: none;
 }
@@ -3770,7 +3780,7 @@ html.pt-modal-open {
 
 .pt-form-grid-3 {
   display: grid;
-  grid-template-columns: minmax(0, 1fr) minmax(0, 1fr) minmax(0, 1.18fr);
+  grid-template-columns: minmax(0, 1fr) minmax(0, 1fr) minmax(0, 1.32fr);
   gap: 10px 12px;
 }
 
@@ -5939,6 +5949,7 @@ a.pt-segment__btn {
   flex-direction: column;
   align-items: flex-start;
   gap: 10px;
+  border-top: 1px solid var(--border);
 }
 
 .pt-grant .pt-label {
@@ -6350,7 +6361,13 @@ a.pt-segment__btn {
 .pt-table--users .pt-ut-verify { width: 28%; }
 .pt-table--users .pt-ut-status { width: 10%; }
 .pt-table--users .pt-ut-joined { width: 9%; font-size: 12.5px; color: var(--ink-faint); }
-.pt-table--users .pt-ut-actions { width: 16%; text-align: right; }
+.pt-table--users .pt-ut-actions { width: 20%; text-align: right; }
+
+.pt-table--users .pt-ut-actions > .pt-btn-row {
+  flex-direction: column;
+  align-items: flex-end;
+  gap: 6px;
+}
 
 .pt-row-actions {
   display: flex;

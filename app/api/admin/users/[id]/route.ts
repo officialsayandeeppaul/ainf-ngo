@@ -1,5 +1,7 @@
 import { Role, UserStatus } from "@prisma/client";
 import { z } from "zod";
+import { MANUAL_DESIGNATIONS } from "@/lib/admin-user-create";
+import { updateMemberDetailsByAdmin } from "@/lib/admin-user-update";
 import { AuditAction, recordAudit } from "@/lib/audit";
 import { guardApi } from "@/lib/auth/guard";
 import {
@@ -52,6 +54,23 @@ const bodySchema = z.discriminatedUnion("action", [
     action: z.literal("recordWhatsAppShare"),
     hasTempPassword: z.boolean().optional(),
     targetKind: z.string().max(24).optional(),
+  }),
+  z.object({
+    action: z.literal("updateDetails"),
+    firstName: z.string().trim().min(1, "Enter the member's full name.").max(80),
+    lastName: z.string().trim().max(60).nullable().optional(),
+    fatherName: z.string().trim().max(80).nullable().optional(),
+    address: z.string().trim().max(120).nullable().optional(),
+    designation: z.enum(MANUAL_DESIGNATIONS).optional(),
+    phone: z.string().trim().max(24).nullable().optional(),
+    aadhaar: z.string().trim().max(24).nullable().optional(),
+    clearAadhaar: z.boolean().optional(),
+    email: z.string().trim().max(160).nullable().optional(),
+    applicationNo: z.string().trim().max(32).nullable().optional(),
+    regNo: z.string().trim().max(24).nullable().optional(),
+    validFrom: z.string().trim().max(20).nullable().optional(),
+    validUpto: z.string().trim().max(20).nullable().optional(),
+    featuredOnTeam: z.boolean().optional(),
   }),
 ]);
 
@@ -173,6 +192,19 @@ export async function PATCH(request: Request, { params }: { params: Promise<{ id
       },
     });
     return Response.json({ ok: true });
+  }
+
+  if (input.action === "updateDetails") {
+    const result = await updateMemberDetailsByAdmin({
+      targetUserId: target.id,
+      input,
+      actor,
+      context,
+    });
+    if (!result.ok) {
+      return Response.json({ error: result.error, message: result.message }, { status: result.status });
+    }
+    return Response.json({ ok: true, changedFields: result.changedFields, user: result.user });
   }
 
   if (input.action === "resendNotice" || input.action === "recordNotice") {

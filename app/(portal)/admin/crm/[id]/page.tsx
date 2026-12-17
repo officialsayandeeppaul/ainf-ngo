@@ -3,6 +3,7 @@ import Link from "next/link";
 import { notFound } from "next/navigation";
 import { Role, KycStatus, MembershipChangeKind, PanStatus, PaymentInterestStatus, Prisma } from "@prisma/client";
 import { DEFAULT_MEMBER_TEMP_PASSWORD, maskAadhaarLast4 } from "@/lib/member-auth";
+import { formatIstDateIso } from "@/lib/admin-user-update";
 import { AuditAction } from "@/lib/audit";
 import { auditActionLabel, auditChips, shortId } from "@/lib/audit-display";
 import { requirePageSuperAdmin } from "@/lib/auth/guard";
@@ -39,6 +40,7 @@ import {
   IdentityAdminControls,
   ResetTempPasswordButton,
 } from "@/components/portal/MemberAdminTools";
+import { EditMemberDialog } from "@/components/portal/EditMemberDialog";
 import { QuickWhatsAppButton } from "@/components/portal/WhatsAppShareControl";
 import { identityReadyForMembership } from "@/lib/donation-rules";
 import { interestLabel } from "@/lib/payment-interest";
@@ -143,7 +145,7 @@ export default async function AdminCrmDossierPage({
       kycVerifications: { orderBy: { createdAt: "desc" }, take: VERIFY_LIST_CAP },
       panVerifications: { orderBy: { createdAt: "desc" }, take: VERIFY_LIST_CAP },
       membershipTier: true,
-      membershipCard: { select: { regNo: true, token: true } },
+      membershipCard: { select: { regNo: true, token: true, issuedAt: true, expiresAt: true } },
       membershipOrders: {
         orderBy: { createdAt: "desc" },
         take: ORDER_LIST_CAP,
@@ -300,8 +302,52 @@ export default async function AdminCrmDossierPage({
         <p className="pt-hint" style={{ margin: "0 0 8px" }}>
           <Link href="/admin/crm">← All members</Link>
         </p>
-        <h1 className="pt-title">{name}</h1>
-        <p className="pt-subtitle">{contactLine(member)}</p>
+        <div className="pt-page-head">
+          <div>
+            <h1 className="pt-title">{name}</h1>
+            <p className="pt-subtitle">{contactLine(member)}</p>
+          </div>
+          {member.id !== viewer.id ? (
+            <div className="pt-page-head__actions">
+              <EditMemberDialog
+                member={{
+                  id: member.id,
+                  firstName: member.firstName ?? "",
+                  lastName: member.lastName,
+                  fatherName: member.fatherName,
+                  address: member.address,
+                  designation: member.designation,
+                  phone: member.phone,
+                  aadhaarLast4: member.aadhaarLast4,
+                  email: member.email,
+                  applicationNo: member.applicationNo,
+                  regNo: member.membershipCard?.regNo ?? null,
+                  validFrom: formatIstDateIso(periodStartedAt),
+                  validUpto: formatIstDateIso(member.membershipExpiresAt ?? member.membershipCard?.expiresAt ?? null),
+                  featuredOnTeam: member.featuredOnTeam,
+                }}
+              />
+              {member.role !== Role.SUPER_ADMIN ? (
+                <QuickWhatsAppButton
+                  userId={member.id}
+                  label={member.mustChangePassword ? "WhatsApp temp password" : "Share on WhatsApp"}
+                  member={{
+                    memberName: name,
+                    designation: member.designation,
+                    applicationNo: member.applicationNo,
+                    regNo: member.membershipCard?.regNo ?? null,
+                    phone: member.phone,
+                    aadhaarLast4: member.aadhaarLast4,
+                    mustChangePassword: member.mustChangePassword,
+                    defaultTempPasswordHint: DEFAULT_MEMBER_TEMP_PASSWORD,
+                    cardToken: member.membershipCard?.token ?? null,
+                    officialWhatsApp: officialWhatsAppDigits,
+                  }}
+                />
+              ) : null}
+            </div>
+          ) : null}
+        </div>
 
         <div className="pt-crm-kpis">
           <CrmStat
@@ -454,7 +500,7 @@ export default async function AdminCrmDossierPage({
                 <code>{shortId(member.clerkId)}</code>
               </dd>
             </dl>
-            <div className="pt-card__foot">
+            <div className="pt-card__foot pt-card__foot--stack">
               <UserRowActions
                 userId={member.id}
                 role={member.role}
@@ -464,40 +510,46 @@ export default async function AdminCrmDossierPage({
                 firstName={member.firstName}
                 suspension={suspensionForAdmin(member)}
               />
-              {member.role !== Role.SUPER_ADMIN ? (
-                <>
-                  <ResetTempPasswordButton
-                    userId={member.id}
-                    mustChangePassword={member.mustChangePassword}
-                    hasPassword={Boolean(member.passwordHash)}
-                    memberName={[member.firstName, member.lastName].filter(Boolean).join(" ") || "Member"}
-                    designation={member.designation}
-                    applicationNo={member.applicationNo}
-                    regNo={member.membershipCard?.regNo ?? null}
-                    phone={member.phone}
-                    aadhaarLast4={member.aadhaarLast4}
-                    cardToken={member.membershipCard?.token ?? null}
-                    officialWhatsApp={officialWhatsAppDigits}
-                    defaultTempPasswordHint={DEFAULT_MEMBER_TEMP_PASSWORD}
+              {member.id !== viewer.id ? (
+                <div className="pt-btn-row">
+                  <EditMemberDialog
+                    member={{
+                      id: member.id,
+                      firstName: member.firstName ?? "",
+                      lastName: member.lastName,
+                      fatherName: member.fatherName,
+                      address: member.address,
+                      designation: member.designation,
+                      phone: member.phone,
+                      aadhaarLast4: member.aadhaarLast4,
+                      email: member.email,
+                      applicationNo: member.applicationNo,
+                      regNo: member.membershipCard?.regNo ?? null,
+                      validFrom: formatIstDateIso(periodStartedAt),
+                      validUpto: formatIstDateIso(member.membershipExpiresAt ?? member.membershipCard?.expiresAt ?? null),
+                      featuredOnTeam: member.featuredOnTeam,
+                    }}
                   />
-                  {!member.mustChangePassword ? (
-                    <QuickWhatsAppButton
-                      userId={member.id}
-                      label="Share on WhatsApp"
-                      member={{
-                        memberName: [member.firstName, member.lastName].filter(Boolean).join(" ") || "Member",
-                        designation: member.designation,
-                        applicationNo: member.applicationNo,
-                        regNo: member.membershipCard?.regNo ?? null,
-                        phone: member.phone,
-                        aadhaarLast4: member.aadhaarLast4,
-                        cardToken: member.membershipCard?.token ?? null,
-                        officialWhatsApp: officialWhatsAppDigits,
-                      }}
-                    />
+                  {member.role !== Role.SUPER_ADMIN ? (
+                    <FeatureOnTeamButton userId={member.id} featured={member.featuredOnTeam} />
                   ) : null}
-                  <FeatureOnTeamButton userId={member.id} featured={member.featuredOnTeam} />
-                </>
+                </div>
+              ) : null}
+              {member.role !== Role.SUPER_ADMIN ? (
+                <ResetTempPasswordButton
+                  userId={member.id}
+                  mustChangePassword={member.mustChangePassword}
+                  hasPassword={Boolean(member.passwordHash)}
+                  memberName={[member.firstName, member.lastName].filter(Boolean).join(" ") || "Member"}
+                  designation={member.designation}
+                  applicationNo={member.applicationNo}
+                  regNo={member.membershipCard?.regNo ?? null}
+                  phone={member.phone}
+                  aadhaarLast4={member.aadhaarLast4}
+                  cardToken={member.membershipCard?.token ?? null}
+                  officialWhatsApp={officialWhatsAppDigits}
+                  defaultTempPasswordHint={DEFAULT_MEMBER_TEMP_PASSWORD}
+                />
               ) : null}
             </div>
           </section>
