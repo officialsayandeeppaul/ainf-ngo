@@ -135,72 +135,85 @@ export function GiftsAdmin({
             <input maxLength={60} className="pt-input" value={chips} onChange={(event) => setChips(event.target.value)} />
           </label>
         </div>
-        <button className="pt-btn pt-btn--primary" type="button" disabled={busy} onClick={saveSettings}>
-          Save amounts
-        </button>
+        <div className="pt-btn-row" style={{ marginTop: 12 }}>
+          <button className="pt-btn pt-btn--primary" type="button" disabled={busy} onClick={saveSettings}>
+            Save amounts
+          </button>
+        </div>
       </section>
 
       <section className="pt-card">
         <h2 className="pt-section-title">Missions</h2>
         <p className="pt-hint">Leave a mission minimum blank to use the global floor. Turn a mission off to hide it from the donation page.</p>
         {missions.map((mission) => (
-          <div key={mission.id} className="pt-grid pt-grid--2" style={{ marginBottom: 12 }}>
-            <label className="pt-label">
-              Title
-              <input maxLength={80}
-                className="pt-input"
-                value={mission.title}
-                onChange={(event) =>
-                  setMissions((current) =>
-                    current.map((row) => (row.id === mission.id ? { ...row, title: event.target.value } : row))
-                  )
-                }
-              />
-            </label>
-            <label className="pt-label">
-              Slug
-              <input maxLength={80}
-                className="pt-input"
-                value={mission.slug}
-                onChange={(event) =>
-                  setMissions((current) =>
-                    current.map((row) => (row.id === mission.id ? { ...row, slug: event.target.value } : row))
-                  )
-                }
-              />
-            </label>
-            <label className="pt-label">
-              Minimum (₹)
-              <input maxLength={9}
-                className="pt-input"
-                placeholder="Global"
-                value={paiseField(mission.minPaise)}
-                onChange={(event) =>
-                  setMissions((current) =>
-                    current.map((row) =>
-                      row.id === mission.id ? { ...row, minPaise: rupeesToPaise(event.target.value) } : row
+          <div
+            key={mission.id}
+            style={{
+              paddingBottom: 14,
+              marginBottom: 14,
+              borderBottom: "1px solid var(--border)",
+            }}
+          >
+            <div className="pt-grid pt-grid--2">
+              <label className="pt-label">
+                Title
+                <input maxLength={80}
+                  className="pt-input"
+                  value={mission.title}
+                  onChange={(event) =>
+                    setMissions((current) =>
+                      current.map((row) => (row.id === mission.id ? { ...row, title: event.target.value } : row))
                     )
-                  )
-                }
-              />
-            </label>
-            <label className="pt-project-switch">
-              <input
-                type="checkbox"
-                checked={mission.published}
-                onChange={(event) =>
-                  setMissions((current) =>
-                    current.map((row) => (row.id === mission.id ? { ...row, published: event.target.checked } : row))
-                  )
-                }
-              />
-              <span>
-                <strong>{mission.published ? "On the donation page" : "Hidden"}</strong>
-              </span>
-            </label>
-            <button className="pt-btn" type="button" disabled={busy} onClick={() => saveMission(mission)}>
-              Save
-            </button>
+                  }
+                />
+              </label>
+              <label className="pt-label">
+                Slug
+                <input maxLength={80}
+                  className="pt-input"
+                  value={mission.slug}
+                  onChange={(event) =>
+                    setMissions((current) =>
+                      current.map((row) => (row.id === mission.id ? { ...row, slug: event.target.value } : row))
+                    )
+                  }
+                />
+              </label>
+              <label className="pt-label">
+                Minimum (₹)
+                <input maxLength={9}
+                  className="pt-input"
+                  placeholder="Global"
+                  value={paiseField(mission.minPaise)}
+                  onChange={(event) =>
+                    setMissions((current) =>
+                      current.map((row) =>
+                        row.id === mission.id ? { ...row, minPaise: rupeesToPaise(event.target.value) } : row
+                      )
+                    )
+                  }
+                />
+              </label>
+              <label className="pt-project-switch">
+                <input
+                  type="checkbox"
+                  checked={mission.published}
+                  onChange={(event) =>
+                    setMissions((current) =>
+                      current.map((row) => (row.id === mission.id ? { ...row, published: event.target.checked } : row))
+                    )
+                  }
+                />
+                <span>
+                  <strong>{mission.published ? "On the donation page" : "Hidden"}</strong>
+                </span>
+              </label>
+            </div>
+            <div className="pt-btn-row" style={{ marginTop: 10 }}>
+              <button className="pt-btn pt-btn--secondary pt-btn--sm" type="button" disabled={busy} onClick={() => saveMission(mission)}>
+                Save
+              </button>
+            </div>
           </div>
         ))}
         <div className="pt-grid pt-grid--2">
@@ -217,9 +230,11 @@ export function GiftsAdmin({
             <input maxLength={9} className="pt-input" value={draft.min} onChange={(event) => setDraft({ ...draft, min: event.target.value })} />
           </label>
         </div>
-        <button className="pt-btn" type="button" disabled={busy} onClick={addMission}>
-          Add mission
-        </button>
+        <div className="pt-btn-row" style={{ marginTop: 12 }}>
+          <button className="pt-btn pt-btn--primary" type="button" disabled={busy} onClick={addMission}>
+            Add mission
+          </button>
+        </div>
       </section>
 
     </div>

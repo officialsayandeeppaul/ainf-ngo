@@ -870,6 +870,16 @@ body.ainf-portal b {
   align-items: center;
 }
 
+.pt-benefit-edit .pt-input:not(textarea),
+.pt-benefit-edit .pt-menu--sm .pt-menu__trigger {
+  height: 36px;
+  min-height: 36px;
+}
+
+.pt-benefit-edit .pt-input:not(textarea) {
+  padding: 6px 11px;
+}
+
 .pt-benefit-edit__move {
   grid-column: 1 / -1;
   display: flex;
@@ -1785,9 +1795,17 @@ body.ainf-portal b {
   transition: border-color 0.15s ease, box-shadow 0.15s ease;
 }
 
-.pt-input {
+input.pt-input,
+.pt-input:not(textarea) {
   height: 42px;
   min-height: 42px;
+}
+
+textarea.pt-input,
+.pt-textarea {
+  height: auto;
+  min-height: 84px;
+  line-height: 1.5;
 }
 
 .pt-input[type="date"],
@@ -4785,6 +4803,10 @@ html.pt-modal-open {
   gap: 16px;
 }
 
+.pt-card-editor > .pt-btn {
+  margin-top: 14px;
+}
+
 @media (min-width: 720px) {
   .pt-card-editor__grid {
     grid-template-columns: 1fr 140px;
@@ -6037,6 +6059,12 @@ a.pt-segment__btn {
 .pt-pay-made .pt-input {
   flex: 1 1 auto;
   min-width: 0;
+}
+
+.pt-pay-made .pt-btn {
+  height: 42px;
+  min-height: 42px;
+  padding-inline: 16px;
 }
 
 .pt-pay-filters {

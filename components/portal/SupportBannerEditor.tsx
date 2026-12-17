@@ -83,7 +83,7 @@ export function SupportBannerEditor({ initial }: { initial: SupportBannerView })
   }
 
   return (
-    <section className="pt-card pt-support-admin">
+    <section className="pt-card pt-card--stack pt-support-admin">
       <div className="pt-support-admin__head">
         <div>
           <h2 className="pt-section-title" style={{ marginBottom: 4 }}>

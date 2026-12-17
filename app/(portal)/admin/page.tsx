@@ -164,8 +164,8 @@ export default async function AdminPage({
           </div>
         </div>
 
-        <div className="pt-grid pt-grid--2" style={{ marginBottom: 18 }}>
-          <section className="pt-card">
+        <div className="pt-grid pt-grid--2 pt-grid--equal" style={{ marginBottom: 18 }}>
+          <section className="pt-card pt-card--stack">
             <h2 className="pt-section-title">Verification methods</h2>
             <p className="pt-hint" style={{ marginTop: 0 }}>
               Driven by environment variables. Members only see methods that are on.
