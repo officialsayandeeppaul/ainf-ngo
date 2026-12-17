@@ -513,6 +513,7 @@ export default async function AdminCrmDossierPage({
               {member.id !== viewer.id ? (
                 <div className="pt-btn-row">
                   <EditMemberDialog
+                    compact
                     member={{
                       id: member.id,
                       firstName: member.firstName ?? "",
@@ -531,13 +532,14 @@ export default async function AdminCrmDossierPage({
                     }}
                   />
                   {member.role !== Role.SUPER_ADMIN ? (
-                    <FeatureOnTeamButton userId={member.id} featured={member.featuredOnTeam} />
+                    <FeatureOnTeamButton userId={member.id} featured={member.featuredOnTeam} compact />
                   ) : null}
                 </div>
               ) : null}
               {member.role !== Role.SUPER_ADMIN ? (
                 <ResetTempPasswordButton
                   userId={member.id}
+                  compact
                   mustChangePassword={member.mustChangePassword}
                   hasPassword={Boolean(member.passwordHash)}
                   memberName={[member.firstName, member.lastName].filter(Boolean).join(" ") || "Member"}
@@ -603,25 +605,29 @@ export default async function AdminCrmDossierPage({
               </dd>
             </dl>
             <div className="pt-card__foot pt-card__foot--stack">
-              <GrantMembershipButton
-                userId={member.id}
-                tiers={grantTiers}
-                suspended={member.status !== "ACTIVE"}
-                current={
-                  live && member.membershipTier && member.membershipExpiresAt
-                    ? {
-                        tierName: member.membershipTier.name,
-                        untilLabel: formatDay(member.membershipExpiresAt),
-                        recurring: Boolean(member.membershipSubscriptionId) && !member.membershipCancelAtPeriodEnd,
-                      }
-                    : null
-                }
-              />
-              <MembershipAdminControls
-                userId={member.id}
-                live={live}
-                recurring={Boolean(member.membershipSubscriptionId) && !member.membershipCancelAtPeriodEnd}
-              />
+              <div className="pt-btn-row">
+                <GrantMembershipButton
+                  userId={member.id}
+                  tiers={grantTiers}
+                  compact
+                  suspended={member.status !== "ACTIVE"}
+                  current={
+                    live && member.membershipTier && member.membershipExpiresAt
+                      ? {
+                          tierName: member.membershipTier.name,
+                          untilLabel: formatDay(member.membershipExpiresAt),
+                          recurring: Boolean(member.membershipSubscriptionId) && !member.membershipCancelAtPeriodEnd,
+                        }
+                      : null
+                  }
+                />
+                <MembershipAdminControls
+                  userId={member.id}
+                  live={live}
+                  compact
+                  recurring={Boolean(member.membershipSubscriptionId) && !member.membershipCancelAtPeriodEnd}
+                />
+              </div>
             </div>
           </section>
         </div>

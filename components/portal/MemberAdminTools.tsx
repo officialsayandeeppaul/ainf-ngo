@@ -37,11 +37,13 @@ export function GrantMembershipButton({
   tiers,
   current,
   suspended,
+  compact = false,
 }: {
   userId: string;
   tiers: GrantTier[];
   current: { tierName: string; untilLabel: string; recurring: boolean } | null;
   suspended: boolean;
+  compact?: boolean;
 }) {
   const router = useRouter();
   const [pending, startTransition] = useTransition();
@@ -99,7 +101,12 @@ export function GrantMembershipButton({
 
   return (
     <>
-      <button type="button" className="pt-btn pt-btn--primary" disabled={pending} onClick={() => setOpen(true)}>
+      <button
+        type="button"
+        className={compact ? "pt-btn pt-btn--sm pt-btn--primary" : "pt-btn pt-btn--primary"}
+        disabled={pending}
+        onClick={() => setOpen(true)}
+      >
         {current ? "Change or extend for free" : "Make member (free)"}
       </button>
       {done ? (
@@ -327,6 +334,7 @@ export function ResetTempPasswordButton({
   cardToken = null,
   officialWhatsApp = null,
   defaultTempPasswordHint = null,
+  compact = false,
 }: {
   userId: string;
   mustChangePassword: boolean;
@@ -340,6 +348,7 @@ export function ResetTempPasswordButton({
   cardToken?: string | null;
   officialWhatsApp?: string | null;
   defaultTempPasswordHint?: string | null;
+  compact?: boolean;
 }) {
   const router = useRouter();
   const [pending, startTransition] = useTransition();
@@ -380,7 +389,7 @@ export function ResetTempPasswordButton({
       <div className="pt-btn-row">
         <button
           type="button"
-          className="pt-btn pt-btn--secondary"
+          className={compact ? "pt-btn pt-btn--sm pt-btn--secondary" : "pt-btn pt-btn--secondary"}
           disabled={pending}
           onClick={() => {
             setError(null);
@@ -393,6 +402,7 @@ export function ResetTempPasswordButton({
         {memberName && (mustChangePassword || issuedPassword) ? (
           <QuickWhatsAppButton
             userId={userId}
+            compact={compact}
             label="Send temp password on WhatsApp"
             member={{
               memberName,
@@ -464,9 +474,11 @@ export function ResetTempPasswordButton({
 export function FeatureOnTeamButton({
   userId,
   featured,
+  compact = false,
 }: {
   userId: string;
   featured: boolean;
+  compact?: boolean;
 }) {
   const router = useRouter();
   const [pending, startTransition] = useTransition();
@@ -502,7 +514,7 @@ export function FeatureOnTeamButton({
     <div style={{ display: "inline-flex", flexDirection: "column", gap: 6 }}>
       <button
         type="button"
-        className="pt-btn pt-btn--secondary"
+        className={compact ? "pt-btn pt-btn--sm pt-btn--secondary" : "pt-btn pt-btn--secondary"}
         disabled={busy || pending}
         onClick={() => void toggle()}
       >

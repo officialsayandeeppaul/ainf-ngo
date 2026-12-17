@@ -170,12 +170,12 @@ export function EditMemberDialog({
                 aria-modal="true"
                 aria-labelledby={titleId}
               >
-                <div style={{ display: "flex", justifyContent: "space-between", alignItems: "flex-start", gap: 12, marginBottom: 10 }}>
+                <div style={{ display: "flex", justifyContent: "space-between", alignItems: "flex-start", gap: 12, marginBottom: 6 }}>
                   <div>
                     <h2 className="pt-modal__title" id={titleId} style={{ marginBottom: 2 }}>
                       Edit member details
                     </h2>
-                    <p className="pt-modal__body" style={{ marginBottom: 0, fontSize: 13 }}>
+                    <p className="pt-modal__body" style={{ marginBottom: 0, fontSize: 12.5 }}>
                       Update profile details, fill missing sheet phone/Aadhaar numbers, adjust designation, or change ID dates.
                     </p>
                   </div>
@@ -189,7 +189,7 @@ export function EditMemberDialog({
                   </button>
                 </div>
 
-                <form noValidate onSubmit={onSubmit} style={{ display: "grid", gap: 10 }}>
+                <form noValidate onSubmit={onSubmit} style={{ display: "grid", gap: 7 }}>
                   <div className="pt-create-group">
                     <div className="pt-create-group__title">1 · Identity &amp; Contact Details</div>
                     <div className="pt-form-grid-3">
@@ -310,56 +310,54 @@ export function EditMemberDialog({
                           onChange={(e) => setLastName(e.target.value)}
                         />
                       </label>
-                      <div style={{ display: "grid", gap: 6, alignContent: "end" }}>
-                        <label className={`pt-check-pill${featuredOnTeam ? " is-checked" : ""}`}>
-                          <input
-                            type="checkbox"
-                            checked={featuredOnTeam}
-                            onChange={(e) => setFeaturedOnTeam(e.target.checked)}
-                          />
-                          <span>Show on &ldquo;Meet the AINF Team&rdquo;</span>
-                        </label>
-                      </div>
-                      <div className="pt-form-grid-2" style={{ gap: 8 }}>
-                        <label className="pt-label">
-                          Valid from
-                          <input
-                            type="date"
-                            className="pt-input"
-                            value={validFrom}
-                            onChange={(e) => setValidFrom(e.target.value)}
-                          />
-                        </label>
-                        <label className="pt-label">
-                          Valid until
-                          <input
-                            type="date"
-                            className="pt-input"
-                            value={validUpto}
-                            onChange={(e) => setValidUpto(e.target.value)}
-                          />
-                        </label>
-                      </div>
+                      <label className="pt-label">
+                        Valid from
+                        <input
+                          type="date"
+                          className="pt-input"
+                          value={validFrom}
+                          onChange={(e) => setValidFrom(e.target.value)}
+                        />
+                      </label>
+                      <label className="pt-label">
+                        Valid until
+                        <input
+                          type="date"
+                          className="pt-input"
+                          value={validUpto}
+                          onChange={(e) => setValidUpto(e.target.value)}
+                        />
+                      </label>
                     </div>
                   </div>
 
-                  {member.aadhaarLast4 ? (
-                    <label className="pt-check-pill" style={{ width: "fit-content" }}>
+                  <div className="pt-create-toggles">
+                    <label className={`pt-check-pill${featuredOnTeam ? " is-checked" : ""}`}>
                       <input
                         type="checkbox"
-                        checked={clearAadhaar}
-                        onChange={(e) => {
-                          setClearAadhaar(e.target.checked);
-                          if (e.target.checked) setAadhaar("");
-                        }}
+                        checked={featuredOnTeam}
+                        onChange={(e) => setFeaturedOnTeam(e.target.checked)}
                       />
-                      <span>Remove existing Aadhaar ID (•••• {member.aadhaarLast4})</span>
+                      <span>Show on &ldquo;Meet the AINF Team&rdquo;</span>
                     </label>
-                  ) : null}
+                    {member.aadhaarLast4 ? (
+                      <label className={`pt-check-pill${clearAadhaar ? " is-checked" : ""}`}>
+                        <input
+                          type="checkbox"
+                          checked={clearAadhaar}
+                          onChange={(e) => {
+                            setClearAadhaar(e.target.checked);
+                            if (e.target.checked) setAadhaar("");
+                          }}
+                        />
+                        <span>Remove existing Aadhaar ID (•••• {member.aadhaarLast4})</span>
+                      </label>
+                    ) : null}
+                  </div>
 
                   {error ? <p className="pt-alert pt-alert--error" style={{ margin: 0 }}>{error}</p> : null}
 
-                  <div className="pt-modal__actions" style={{ marginTop: 2, paddingTop: 10, borderTop: "1px solid var(--border)" }}>
+                  <div className="pt-modal__actions" style={{ marginTop: 2, paddingTop: 8, borderTop: "1px solid var(--border)" }}>
                     <button
                       type="button"
                       className="pt-btn pt-btn--ghost"

@@ -11,10 +11,12 @@ export function MembershipAdminControls({
   userId,
   live,
   recurring,
+  compact = false,
 }: {
   userId: string;
   live: boolean;
   recurring: boolean;
+  compact?: boolean;
 }) {
   const router = useRouter();
   const [busy, setBusy] = useState(false);
@@ -46,11 +48,21 @@ export function MembershipAdminControls({
   return (
     <div className="pt-btn-row">
       {recurring ? (
-        <button type="button" className="pt-btn pt-btn--secondary" disabled={busy} onClick={() => setStopOpen(true)}>
+        <button
+          type="button"
+          className={compact ? "pt-btn pt-btn--sm pt-btn--secondary" : "pt-btn pt-btn--secondary"}
+          disabled={busy}
+          onClick={() => setStopOpen(true)}
+        >
           Stop auto-renew
         </button>
       ) : null}
-      <button type="button" className="pt-btn pt-btn--danger-soft" disabled={busy} onClick={() => setEndOpen(true)}>
+      <button
+        type="button"
+        className={compact ? "pt-btn pt-btn--sm pt-btn--danger-soft" : "pt-btn pt-btn--danger-soft"}
+        disabled={busy}
+        onClick={() => setEndOpen(true)}
+      >
         End now
       </button>
       {error ? <p className="pt-alert pt-alert--error">{error}</p> : null}

@@ -178,12 +178,12 @@ export function CreateMemberDialog({ officialWhatsApp = null }: { officialWhatsA
                 aria-modal="true"
                 aria-labelledby={titleId}
               >
-                <div style={{ display: "flex", justifyContent: "space-between", alignItems: "flex-start", gap: 12, marginBottom: 10 }}>
+                <div style={{ display: "flex", justifyContent: "space-between", alignItems: "flex-start", gap: 12, marginBottom: 6 }}>
                   <div>
                     <h2 className="pt-modal__title" id={titleId} style={{ marginBottom: 2 }}>
                       Add member manually
                     </h2>
-                    <p className="pt-modal__body" style={{ marginBottom: 0, fontSize: 13 }}>
+                    <p className="pt-modal__body" style={{ marginBottom: 0, fontSize: 12.5 }}>
                       Creates a portal account immediately with a temporary password (forced change at first sign-in).
                     </p>
                   </div>
@@ -245,7 +245,7 @@ export function CreateMemberDialog({ officialWhatsApp = null }: { officialWhatsA
                 ) : null}
 
                 {created ? null : (
-                  <form noValidate onSubmit={onSubmit} style={{ display: "grid", gap: 10 }}>
+                  <form noValidate onSubmit={onSubmit} style={{ display: "grid", gap: 7 }}>
                     <div className="pt-create-group">
                       <div className="pt-create-group__title">1 · Identity &amp; Designation</div>
                       <div className="pt-form-grid-3">
@@ -443,7 +443,7 @@ export function CreateMemberDialog({ officialWhatsApp = null }: { officialWhatsA
 
                     {error ? <p className="pt-alert pt-alert--error" style={{ margin: 0 }}>{error}</p> : null}
 
-                    <div className="pt-modal__actions" style={{ marginTop: 4, paddingTop: 10, borderTop: "1px solid var(--border)" }}>
+                    <div className="pt-modal__actions" style={{ marginTop: 2, paddingTop: 8, borderTop: "1px solid var(--border)" }}>
                       <button
                         type="button"
                         className="pt-btn pt-btn--ghost"

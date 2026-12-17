@@ -144,12 +144,12 @@ export function ExportMembersDialog({
                 aria-modal="true"
                 aria-labelledby={titleId}
               >
-                <div style={{ display: "flex", justifyContent: "space-between", alignItems: "flex-start", gap: 12, marginBottom: 10 }}>
+                <div style={{ display: "flex", justifyContent: "space-between", alignItems: "flex-start", gap: 12, marginBottom: 6 }}>
                   <div>
                     <h2 className="pt-modal__title" id={titleId} style={{ marginBottom: 2 }}>
                       Export member sheet
                     </h2>
-                    <p className="pt-modal__body" style={{ marginBottom: 0, fontSize: 13 }}>
+                    <p className="pt-modal__body" style={{ marginBottom: 0, fontSize: 12.5 }}>
                       Download a formatted Excel workbook (.xlsx) or CSV with custom filters and selected fields.
                     </p>
                   </div>
@@ -163,7 +163,7 @@ export function ExportMembersDialog({
                   </button>
                 </div>
 
-                <div style={{ display: "grid", gap: 10 }}>
+                <div style={{ display: "grid", gap: 7 }}>
                   <div className="pt-create-group">
                     <div className="pt-create-group__title">1 · File Format &amp; Filters</div>
                     <div className="pt-form-grid-3">
@@ -295,7 +295,7 @@ export function ExportMembersDialog({
                   {error ? <p className="pt-alert pt-alert--error" style={{ margin: 0 }}>{error}</p> : null}
                   {notice ? <p className="pt-alert pt-alert--success" style={{ margin: 0 }}>{notice}</p> : null}
 
-                  <div className="pt-modal__actions" style={{ marginTop: 2, paddingTop: 10, borderTop: "1px solid var(--border)" }}>
+                  <div className="pt-modal__actions" style={{ marginTop: 2, paddingTop: 8, borderTop: "1px solid var(--border)" }}>
                     <button
                       type="button"
                       className="pt-btn pt-btn--ghost"
