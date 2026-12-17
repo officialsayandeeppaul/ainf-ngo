@@ -4383,11 +4383,24 @@
       var slotGroups = groupSlotNodes(grid);
       if (!slotGroups.length) return;
 
+      var oddLastIndex = members.length % 2 === 1 ? members.length - 1 : -1;
+      var oddTagged = grid.querySelectorAll('[data-ainf-team-odd="1"]');
+      for (var t = 0; t < oddTagged.length; t++) {
+        oddTagged[t].removeAttribute("data-ainf-team-odd");
+      }
+
       for (var i = 0; i < slotGroups.length; i++) {
         var nodes = slotGroups[i];
         if (i < members.length) {
           for (var j = 0; j < nodes.length; j++) {
             if (nodes[j].style.display === "none") nodes[j].style.removeProperty("display");
+            var cardContainer = (nodes[j].className && /\bframer-[a-z0-9]+-container\b/.test(nodes[j].className))
+              ? nodes[j]
+              : nodes[j].querySelector('[class*="-container"]');
+            if (cardContainer) {
+              if (i === oddLastIndex) cardContainer.setAttribute("data-ainf-team-odd", "1");
+              else cardContainer.removeAttribute("data-ainf-team-odd");
+            }
             var card = nodes[j].querySelector(".framer-Eef3v") || (nodes[j].classList && nodes[j].classList.contains("framer-Eef3v") ? nodes[j] : null);
             updateCardElement(card, members[i]);
           }
@@ -4421,7 +4434,8 @@
       if (!templateSource) return;
 
       for (var e = 0; e < neededExtras; e++) {
-        var member = members[slotGroups.length + e];
+        var memberIdx = slotGroups.length + e;
+        var member = members[memberIdx];
         var extraNode = existingExtras[e];
         if (!extraNode) {
           extraNode = templateSource.cloneNode(true);
@@ -4433,6 +4447,8 @@
           }
           grid.appendChild(extraNode);
         }
+        if (memberIdx === oddLastIndex) extraNode.setAttribute("data-ainf-team-odd", "1");
+        else extraNode.removeAttribute("data-ainf-team-odd");
         updateCardElement(extraNode.querySelector(".framer-Eef3v"), member);
       }
     }
