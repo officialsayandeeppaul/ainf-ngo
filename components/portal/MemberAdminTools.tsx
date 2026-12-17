@@ -311,6 +311,7 @@ export function IdentityAdminControls({
   );
 }
 
+
 /** Issues or resets a temporary password that forces personal setup at next sign-in. */
 export function ResetTempPasswordButton({
   userId,
@@ -395,3 +396,57 @@ export function ResetTempPasswordButton({
     </div>
   );
 }
+
+/** Toggles whether a verified member appears in the public "Meet the AINF Team" cards. */
+export function FeatureOnTeamButton({
+  userId,
+  featured,
+}: {
+  userId: string;
+  featured: boolean;
+}) {
+  const router = useRouter();
+  const [pending, startTransition] = useTransition();
+  const [busy, setBusy] = useState(false);
+  const [state, setState] = useState(featured);
+  const [error, setError] = useState<string | null>(null);
+
+  async function toggle() {
+    setBusy(true);
+    setError(null);
+    try {
+      const response = await fetch(`/api/admin/users/${encodeURIComponent(userId)}`, {
+        method: "PATCH",
+        headers: { "content-type": "application/json" },
+        body: JSON.stringify({ action: "setFeaturedOnTeam", featured: !state }),
+      });
+      const payload = (await response.json().catch(() => ({}))) as {
+        message?: string;
+        featuredOnTeam?: boolean;
+      };
+      if (!response.ok) {
+        setError(payload.message || "Could not update team visibility.");
+        return;
+      }
+      setState(Boolean(payload.featuredOnTeam));
+      startTransition(() => router.refresh());
+    } finally {
+      setBusy(false);
+    }
+  }
+
+  return (
+    <div style={{ display: "inline-flex", flexDirection: "column", gap: 6 }}>
+      <button
+        type="button"
+        className="pt-btn pt-btn--secondary"
+        disabled={busy || pending}
+        onClick={() => void toggle()}
+      >
+        {busy ? "Saving…" : state ? "Featured on About team (Remove)" : "Feature on About team"}
+      </button>
+      {error ? <p className="pt-alert pt-alert--error">{error}</p> : null}
+    </div>
+  );
+}
+

@@ -1304,3 +1304,57 @@ label > div > input[name="Phone Number"]{
   flex:1 1 auto;
   min-width:0;
 }
+
+/* Meet the AINF Team: clean real-leader cards without template portraits or X/LinkedIn icons */
+[data-framer-name="Team Cards"]{
+  height:auto!important;
+  grid-template-rows:auto!important;
+  grid-auto-rows:minmax(0, auto)!important;
+  opacity:1!important;
+  transform:none!important;
+}
+[data-framer-name="Team Cards"] [data-framer-name="Image"],
+[data-framer-name="Team Cards"] [data-framer-name="Social"],
+[data-framer-name="Footer Bottom"],
+[data-framer-name="Socail Media"],
+.framer-12zbdi4,
+.framer-17pq5s5,
+[data-framer-name="Social Media Links"],
+a[href*="rajesh-godhaniya"],
+a[href*="rajesh_uiux"]{
+  display:none!important;
+}
+[data-framer-name="Team Cards"] .framer-Eef3v.framer-nchias{
+  padding:24px 28px!important;
+  gap:0!important;
+  height:auto!important;
+  min-height:98px;
+  justify-content:flex-start!important;
+  align-items:flex-start!important;
+  flex-direction:column!important;
+  width:100%!important;
+}
+[data-framer-name="Team Cards"] [data-ainf-team-extra="1"]{
+  flex:none!important;
+  width:100%!important;
+  height:auto!important;
+}
+[data-framer-name="Team Cards"] .framer-Eef3v .framer-4xj4ax{
+  width:100%!important;
+  flex:0 0 auto!important;
+  align-items:flex-start!important;
+  align-content:flex-start!important;
+  justify-content:flex-start!important;
+  gap:6px!important;
+}
+[data-framer-name="Team Cards"] .framer-Eef3v h4,
+[data-framer-name="Team Cards"] .framer-Eef3v p{
+  --framer-text-alignment:left!important;
+  text-align:left!important;
+}
+@media (max-width: 809.98px){
+  [data-framer-name="Team Cards"] .framer-Eef3v.framer-nchias{
+    padding:20px 22px!important;
+    min-height:84px;
+  }
+}

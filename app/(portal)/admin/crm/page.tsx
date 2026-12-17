@@ -16,6 +16,7 @@ import { suspensionForAdmin } from "@/lib/suspension";
 import { normalizeDonorEmail } from "@/lib/user-donations";
 import { kycLabel } from "@/lib/plain-labels";
 import { CrmBars, CrmSpark, CrmStat } from "@/components/portal/CrmCharts";
+import { CreateMemberDialog } from "@/components/portal/CreateMemberDialog";
 import { DashShell } from "@/components/portal/DashShell";
 import { Pagination } from "@/components/portal/Pagination";
 import { RoleBadge } from "@/components/portal/PortalChrome";
@@ -157,11 +158,16 @@ export default async function AdminCrmPage({
   return (
     <DashShell role={viewerRole} currentPath="/admin/crm">
       <main className="pt-main">
-        <h1 className="pt-title">CRM</h1>
-        <p className="pt-subtitle">
-          All {everyone} member{everyone === 1 ? "" : "s"} in the database
-          {total !== everyone ? ` · ${total} match these filters` : ""}.
-        </p>
+        <div className="pt-page-head">
+          <div>
+            <h1 className="pt-title">CRM</h1>
+            <p className="pt-subtitle">
+              All {everyone} member{everyone === 1 ? "" : "s"} in the database
+              {total !== everyone ? ` · ${total} match these filters` : ""}.
+            </p>
+          </div>
+          <CreateMemberDialog />
+        </div>
 
         <form method="get" className="pt-card pt-crm-form">
           <div className="pt-crm-form__top">

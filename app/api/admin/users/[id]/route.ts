@@ -47,6 +47,7 @@ const bodySchema = z.discriminatedUnion("action", [
   z.object({ action: z.literal("resendNotice") }),
   // The admin told the member themselves (WhatsApp, a call…).
   z.object({ action: z.literal("recordNotice"), channel: z.enum(MANUAL_NOTICE_CHANNELS) }),
+  z.object({ action: z.literal("setFeaturedOnTeam"), featured: z.boolean() }),
 ]);
 
 export async function PATCH(request: Request, { params }: { params: Promise<{ id: string }> }) {
@@ -131,6 +132,25 @@ export async function PATCH(request: Request, { params }: { params: Promise<{ id
     }
 
     return Response.json({ ok: true, role: updated.role });
+  }
+
+  if (input.action === "setFeaturedOnTeam") {
+    const updated = await db.user.update({
+      where: { id: target.id },
+      data: { featuredOnTeam: input.featured },
+      select: { id: true, featuredOnTeam: true },
+    });
+    await recordAudit({
+      action: AuditAction.UserUpdated,
+      actorUserId: ctx.user.id,
+      actorClerkId: ctx.clerkId,
+      actorRole: ctx.role,
+      targetType: "user",
+      targetId: target.id,
+      context,
+      metadata: { source: "admin_team_feature", featuredOnTeam: updated.featuredOnTeam },
+    });
+    return Response.json({ ok: true, featuredOnTeam: updated.featuredOnTeam });
   }
 
   if (input.action === "resendNotice" || input.action === "recordNotice") {

@@ -71,6 +71,7 @@ model User {
   aadhaarHash        String?
   aadhaarLast4       String?
   designation        String?
+  featuredOnTeam     Boolean    @default(false)
   passwordHash       String?
   mustChangePassword Boolean    @default(false)
   sessionVersion     Int        @default(0)
@@ -123,6 +124,7 @@ model User {
   @@index([membershipTierId])
   @@index([phone])
   @@index([aadhaarHash])
+  @@index([featuredOnTeam])
 }
 
 model KycVerification {

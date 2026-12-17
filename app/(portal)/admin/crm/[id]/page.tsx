@@ -33,7 +33,12 @@ import { SetupNotice } from "@/components/portal/SetupNotice";
 import { KycBadge, PanBadge, UserStatusBadge } from "@/components/portal/StatusBadge";
 import { MembershipIdCard } from "@/components/portal/MembershipIdCard";
 import { MembershipAdminControls, UserJourney } from "@/components/portal/UserJourney";
-import { GrantMembershipButton, IdentityAdminControls, ResetTempPasswordButton } from "@/components/portal/MemberAdminTools";
+import {
+  FeatureOnTeamButton,
+  GrantMembershipButton,
+  IdentityAdminControls,
+  ResetTempPasswordButton,
+} from "@/components/portal/MemberAdminTools";
 import { identityReadyForMembership } from "@/lib/donation-rules";
 import { interestLabel } from "@/lib/payment-interest";
 import { getVerificationPolicy } from "@/lib/verification-policy";
@@ -458,11 +463,14 @@ export default async function AdminCrmDossierPage({
                 suspension={suspensionForAdmin(member)}
               />
               {member.role !== Role.SUPER_ADMIN ? (
-                <ResetTempPasswordButton
-                  userId={member.id}
-                  mustChangePassword={member.mustChangePassword}
-                  hasPassword={Boolean(member.passwordHash)}
-                />
+                <>
+                  <ResetTempPasswordButton
+                    userId={member.id}
+                    mustChangePassword={member.mustChangePassword}
+                    hasPassword={Boolean(member.passwordHash)}
+                  />
+                  <FeatureOnTeamButton userId={member.id} featured={member.featuredOnTeam} />
+                </>
               ) : null}
             </div>
           </section>

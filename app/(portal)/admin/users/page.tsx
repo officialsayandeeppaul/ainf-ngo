@@ -23,6 +23,7 @@ import { contactLine } from "@/lib/account-contact";
 import { hashAadhaar, normalizeAadhaarDigits } from "@/lib/member-auth";
 import { suspensionForAdmin } from "@/lib/suspension";
 import { PortalSelect } from "@/components/portal/PortalSelect";
+import { CreateMemberDialog } from "@/components/portal/CreateMemberDialog";
 import { VerifyMethodStack } from "@/components/portal/VerifyMethods";
 
 export const metadata: Metadata = { title: "Users" };
@@ -128,11 +129,16 @@ export default async function AdminUsersPage({
   return (
     <DashShell role={viewerRole} currentPath="/admin/users">
       <main className="pt-main">
-        <h1 className="pt-title">Users</h1>
-        <p className="pt-subtitle">
-          {total} account{total === 1 ? "" : "s"}. Changing a role updates Postgres and mirrors to
-          Clerk immediately; the change is audited with your identity attached.
-        </p>
+        <div className="pt-page-head">
+          <div>
+            <h1 className="pt-title">Users</h1>
+            <p className="pt-subtitle">
+              {total} account{total === 1 ? "" : "s"}. Changing a role updates Postgres and mirrors to
+              Clerk immediately; the change is audited with your identity attached.
+            </p>
+          </div>
+          <CreateMemberDialog />
+        </div>
 
         <form method="get" className="pt-card" style={{ marginBottom: 18 }}>
           <div style={{ display: "flex", gap: 10, flexWrap: "wrap", alignItems: "flex-end" }}>

@@ -4329,4 +4329,166 @@
 
   if (document.body) bootGiftForm();
   else document.addEventListener("DOMContentLoaded", bootGiftForm);
+
+  // Keep "Meet the AINF Team" on /about-us and /join-as-volunteer live-synced
+  // with verified leadership + Admin-featured members from /api/team, while
+  // stripping placeholder portraits and template X/LinkedIn social buttons.
+  function syncPublicTeam() {
+    var path = (location.pathname || "").replace(/\/$/, "");
+    if (path !== "/about-us" && path !== "/join-as-volunteer") return;
+
+    var cachedMembers = Array.isArray(window.__ainfTeamMembers) ? window.__ainfTeamMembers : null;
+    var applying = false;
+
+    function stripCardDecoration(card) {
+      if (!card) return;
+      var bad = card.querySelectorAll('[data-framer-name="Image"], [data-framer-name="Social"], img, a');
+      for (var i = 0; i < bad.length; i++) {
+        if (bad[i] && bad[i].parentNode) bad[i].parentNode.removeChild(bad[i]);
+      }
+    }
+
+    function updateCardElement(card, member) {
+      if (!card || !member) return;
+      stripCardDecoration(card);
+      var h4 = card.querySelector("h4");
+      var p = card.querySelector("p");
+      if (h4 && h4.textContent !== member.name) h4.textContent = member.name;
+      if (p && p.textContent !== member.roleLabel) p.textContent = member.roleLabel;
+    }
+
+    function groupSlotNodes(grid) {
+      var groups = [];
+      var byKey = {};
+      var children = grid.children;
+      for (var i = 0; i < children.length; i++) {
+        var child = children[i];
+        if (!child || child.getAttribute("data-ainf-team-extra") === "1") continue;
+        var container = (child.className && /\bframer-[a-z0-9]+-container\b/.test(child.className))
+          ? child
+          : child.querySelector('[class*="-container"]');
+        var match = container && container.className ? container.className.match(/\bframer-[a-z0-9]+-container\b/) : null;
+        var key = match ? match[0] : ("slot-" + i);
+        if (!byKey[key]) {
+          byKey[key] = [];
+          groups.push(byKey[key]);
+        }
+        byKey[key].push(child);
+      }
+      return groups;
+    }
+
+    function applyTeamToGrid(grid, members) {
+      if (!grid || !members || !members.length) return;
+      var slotGroups = groupSlotNodes(grid);
+      if (!slotGroups.length) return;
+
+      for (var i = 0; i < slotGroups.length; i++) {
+        var nodes = slotGroups[i];
+        if (i < members.length) {
+          for (var j = 0; j < nodes.length; j++) {
+            if (nodes[j].style.display === "none") nodes[j].style.removeProperty("display");
+            var card = nodes[j].querySelector(".framer-Eef3v") || (nodes[j].classList && nodes[j].classList.contains("framer-Eef3v") ? nodes[j] : null);
+            updateCardElement(card, members[i]);
+          }
+        } else {
+          for (var k = 0; k < nodes.length; k++) {
+            nodes[k].style.setProperty("display", "none", "important");
+          }
+        }
+      }
+
+      var existingExtras = grid.querySelectorAll('[data-ainf-team-extra="1"]');
+      var neededExtras = Math.max(0, members.length - slotGroups.length);
+      if (existingExtras.length > neededExtras) {
+        for (var r = existingExtras.length - 1; r >= neededExtras; r--) {
+          if (existingExtras[r].parentNode) existingExtras[r].parentNode.removeChild(existingExtras[r]);
+        }
+        existingExtras = grid.querySelectorAll('[data-ainf-team-extra="1"]');
+      }
+
+      var templateSource = null;
+      var firstSlot = slotGroups[0];
+      for (var s = 0; s < firstSlot.length; s++) {
+        var candidate = (firstSlot[s].className && /\bframer-[a-z0-9]+-container\b/.test(firstSlot[s].className))
+          ? firstSlot[s]
+          : firstSlot[s].querySelector('[class*="-container"]');
+        if (candidate && candidate.querySelector(".framer-Eef3v")) {
+          templateSource = candidate;
+          break;
+        }
+      }
+      if (!templateSource) return;
+
+      for (var e = 0; e < neededExtras; e++) {
+        var member = members[slotGroups.length + e];
+        var extraNode = existingExtras[e];
+        if (!extraNode) {
+          extraNode = templateSource.cloneNode(true);
+          extraNode.setAttribute("data-ainf-team-extra", "1");
+          extraNode.style.removeProperty("display");
+          var extraCard = extraNode.querySelector(".framer-Eef3v");
+          if (extraCard) {
+            extraCard.className = "framer-Eef3v framer-ZySyy framer-At1X7 framer-nchias framer-v-nchias";
+          }
+          grid.appendChild(extraNode);
+        }
+        updateCardElement(extraNode.querySelector(".framer-Eef3v"), member);
+      }
+    }
+
+    function applyAllGrids() {
+      if (applying) return;
+      applying = true;
+      try {
+        var grids = document.querySelectorAll('[data-framer-name="Team Cards"]');
+        for (var i = 0; i < grids.length; i++) {
+          var stray = grids[i].querySelectorAll('[data-framer-name="Image"], [data-framer-name="Social"]');
+          for (var s = 0; s < stray.length; s++) {
+            if (stray[s] && stray[s].parentNode) stray[s].parentNode.removeChild(stray[s]);
+          }
+          if (cachedMembers && cachedMembers.length) {
+            applyTeamToGrid(grids[i], cachedMembers);
+          }
+        }
+      } finally {
+        applying = false;
+      }
+    }
+
+    fetch("/api/team", { headers: { accept: "application/json" }, cache: "no-store" })
+      .then(function (r) { return r.ok ? r.json() : null; })
+      .then(function (body) {
+        if (body && Array.isArray(body.members) && body.members.length) {
+          cachedMembers = body.members;
+          window.__ainfTeamMembers = cachedMembers;
+          applyAllGrids();
+        }
+      })
+      .catch(function () {});
+
+    applyAllGrids();
+    var teamTicks = 0;
+    var teamLock = setInterval(function () {
+      applyAllGrids();
+      teamTicks += 1;
+      if (teamTicks >= 10) clearInterval(teamLock);
+    }, 600);
+
+    if (window.MutationObserver) {
+      var target = document.getElementById("main") || document.body;
+      var teamObserver = new MutationObserver(function () {
+        teamObserver.disconnect();
+        try {
+          applyAllGrids();
+        } finally {
+          teamObserver.observe(target, { childList: true, subtree: true });
+        }
+      });
+      teamObserver.observe(target, { childList: true, subtree: true });
+    }
+  }
+
+  if (document.body) syncPublicTeam();
+  else document.addEventListener("DOMContentLoaded", syncPublicTeam);
 })();
