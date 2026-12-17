@@ -175,14 +175,13 @@ export function CreateMemberDialog() {
                 aria-modal="true"
                 aria-labelledby={titleId}
               >
-                <div style={{ display: "flex", justifyContent: "space-between", alignItems: "flex-start", gap: 12 }}>
+                <div style={{ display: "flex", justifyContent: "space-between", alignItems: "flex-start", gap: 12, marginBottom: 10 }}>
                   <div>
-                    <h2 className="pt-modal__title" id={titleId}>
+                    <h2 className="pt-modal__title" id={titleId} style={{ marginBottom: 2 }}>
                       Add member manually
                     </h2>
-                    <p className="pt-modal__body" style={{ marginBottom: 14 }}>
-                      Creates a portal account immediately with a temporary password (forced change on first sign-in),
-                      optional admin verification, and membership ID card.
+                    <p className="pt-modal__body" style={{ marginBottom: 0, fontSize: 13 }}>
+                      Creates a portal account immediately with a temporary password (forced change at first sign-in).
                     </p>
                   </div>
                   <button
@@ -196,7 +195,7 @@ export function CreateMemberDialog() {
                 </div>
 
                 {created ? (
-                  <div className="pt-alert pt-alert--success" style={{ marginBottom: 16 }}>
+                  <div className="pt-alert pt-alert--success" style={{ marginBottom: 12 }}>
                     <div style={{ fontWeight: 600, marginBottom: 6 }}>
                       Created {[created.firstName, created.lastName].filter(Boolean).join(" ")} ({created.designation})
                     </div>
@@ -229,157 +228,166 @@ export function CreateMemberDialog() {
                 ) : null}
 
                 {created ? null : (
-                  <form noValidate onSubmit={onSubmit} style={{ display: "grid", gap: 12 }}>
-                    <div className="pt-form-grid-2">
-                      <label className="pt-label">
-                        Full Name *
-                        <input
-                          required
-                          maxLength={80}
-                          className="pt-input"
-                          placeholder="e.g. Ratan Hansda"
-                          value={firstName}
-                          onChange={(e) => setFirstName(e.target.value)}
-                        />
-                      </label>
-                      <label className="pt-label">
-                        Designation *
-                        <select
-                          className="pt-select"
-                          value={designation}
-                          onChange={(e) => {
-                            const next = e.target.value as (typeof DESIGNATION_OPTIONS)[number]["value"];
-                            setDesignation(next);
-                            if (next === "SECRETARY" || next === "HEAD OBSERVER") {
-                              setFeaturedOnTeam(true);
-                            }
-                          }}
-                        >
-                          {DESIGNATION_OPTIONS.map((opt) => (
-                            <option key={opt.value} value={opt.value}>
-                              {opt.label}
-                            </option>
-                          ))}
-                        </select>
-                      </label>
-                      <label className="pt-label">
-                        Mobile Number (10 digits)
-                        <input
-                          maxLength={16}
-                          className="pt-input"
-                          inputMode="tel"
-                          placeholder="e.g. 9876543210"
-                          value={phone}
-                          onChange={(e) => setPhone(e.target.value)}
-                        />
-                      </label>
-                      <label className="pt-label">
-                        Aadhaar ID (12 digits)
-                        <input
-                          maxLength={20}
-                          className="pt-input"
-                          inputMode="numeric"
-                          placeholder="12-digit Aadhaar ID"
-                          value={aadhaar}
-                          onChange={(e) => setAadhaar(e.target.value)}
-                        />
-                      </label>
-                      <label className="pt-label">
-                        Father&apos;s / Guardian&apos;s Name
-                        <input
-                          maxLength={80}
-                          className="pt-input"
-                          placeholder="Optional"
-                          value={fatherName}
-                          onChange={(e) => setFatherName(e.target.value)}
-                        />
-                      </label>
-                      <label className="pt-label">
-                        Area / State
-                        <input
-                          maxLength={120}
-                          className="pt-input"
-                          placeholder="e.g. JHARKHAND"
-                          value={address}
-                          onChange={(e) => setAddress(e.target.value)}
-                        />
-                      </label>
-                      <label className="pt-label">
-                        Email (optional)
-                        <input
-                          maxLength={160}
-                          type="email"
-                          className="pt-input"
-                          placeholder="Optional — auto-generated if empty"
-                          value={email}
-                          onChange={(e) => setEmail(e.target.value)}
-                        />
-                      </label>
-                      <label className="pt-label">
-                        Application No. (optional)
-                        <input
-                          maxLength={32}
-                          className="pt-input"
-                          placeholder="Auto-generated if blank"
-                          value={applicationNo}
-                          onChange={(e) => setApplicationNo(e.target.value)}
-                        />
-                      </label>
-                      <label className="pt-label">
-                        Registration No. (optional)
-                        <input
-                          maxLength={24}
-                          className="pt-input"
-                          placeholder="e.g. AINF009999 (auto if blank)"
-                          value={regNo}
-                          onChange={(e) => setRegNo(e.target.value)}
-                        />
-                      </label>
-                      <label className="pt-label">
-                        Temporary password (optional)
-                        <input
-                          maxLength={72}
-                          className="pt-input"
-                          autoComplete="off"
-                          placeholder="Default: Ainf@2026"
-                          value={tempPassword}
-                          onChange={(e) => setTempPassword(e.target.value)}
-                        />
-                      </label>
-                      <label className="pt-label">
-                        Last Name (optional)
-                        <input
-                          maxLength={60}
-                          className="pt-input"
-                          placeholder="Optional"
-                          value={lastName}
-                          onChange={(e) => setLastName(e.target.value)}
-                        />
-                      </label>
-                      <div className="pt-form-grid-2" style={{ gap: 8 }}>
+                  <form noValidate onSubmit={onSubmit} style={{ display: "grid", gap: 10 }}>
+                    <div className="pt-create-group">
+                      <div className="pt-create-group__title">1 · Identity &amp; Designation</div>
+                      <div className="pt-form-grid-3">
                         <label className="pt-label">
-                          Valid from
+                          Full Name *
                           <input
-                            type="date"
+                            required
+                            maxLength={80}
                             className="pt-input"
-                            value={validFrom}
-                            onChange={(e) => setValidFrom(e.target.value)}
+                            placeholder="e.g. Ratan Hansda"
+                            value={firstName}
+                            onChange={(e) => setFirstName(e.target.value)}
                           />
                         </label>
                         <label className="pt-label">
-                          Valid until
+                          Designation *
+                          <select
+                            className="pt-select"
+                            value={designation}
+                            onChange={(e) => {
+                              const next = e.target.value as (typeof DESIGNATION_OPTIONS)[number]["value"];
+                              setDesignation(next);
+                              if (next === "SECRETARY" || next === "HEAD OBSERVER") {
+                                setFeaturedOnTeam(true);
+                              }
+                            }}
+                          >
+                            {DESIGNATION_OPTIONS.map((opt) => (
+                              <option key={opt.value} value={opt.value}>
+                                {opt.label}
+                              </option>
+                            ))}
+                          </select>
+                        </label>
+                        <label className="pt-label">
+                          Area / State
                           <input
-                            type="date"
+                            maxLength={120}
                             className="pt-input"
-                            value={validUpto}
-                            onChange={(e) => setValidUpto(e.target.value)}
+                            placeholder="e.g. JHARKHAND"
+                            value={address}
+                            onChange={(e) => setAddress(e.target.value)}
+                          />
+                        </label>
+                        <label className="pt-label">
+                          Mobile Number (10 digits)
+                          <input
+                            maxLength={16}
+                            className="pt-input"
+                            inputMode="tel"
+                            placeholder="e.g. 9876543210"
+                            value={phone}
+                            onChange={(e) => setPhone(e.target.value)}
+                          />
+                        </label>
+                        <label className="pt-label">
+                          Aadhaar ID (12 digits)
+                          <input
+                            maxLength={20}
+                            className="pt-input"
+                            inputMode="numeric"
+                            placeholder="12-digit Aadhaar ID"
+                            value={aadhaar}
+                            onChange={(e) => setAadhaar(e.target.value)}
+                          />
+                        </label>
+                        <label className="pt-label">
+                          Father&apos;s / Guardian&apos;s Name
+                          <input
+                            maxLength={80}
+                            className="pt-input"
+                            placeholder="Optional"
+                            value={fatherName}
+                            onChange={(e) => setFatherName(e.target.value)}
                           />
                         </label>
                       </div>
                     </div>
 
-                    <div style={{ display: "grid", gap: 6, marginTop: 4 }}>
-                      <label className="pt-check" style={{ margin: 0 }}>
+                    <div className="pt-create-group">
+                      <div className="pt-create-group__title">2 · Registry, Credentials &amp; Card Validity</div>
+                      <div className="pt-form-grid-3">
+                        <label className="pt-label">
+                          Email (optional)
+                          <input
+                            maxLength={160}
+                            type="email"
+                            className="pt-input"
+                            placeholder="Auto-generated if empty"
+                            value={email}
+                            onChange={(e) => setEmail(e.target.value)}
+                          />
+                        </label>
+                        <label className="pt-label">
+                          Application No. (optional)
+                          <input
+                            maxLength={32}
+                            className="pt-input"
+                            placeholder="Auto if blank"
+                            value={applicationNo}
+                            onChange={(e) => setApplicationNo(e.target.value)}
+                          />
+                        </label>
+                        <label className="pt-label">
+                          Registration No. (optional)
+                          <input
+                            maxLength={24}
+                            className="pt-input"
+                            placeholder="e.g. AINF009999 (auto)"
+                            value={regNo}
+                            onChange={(e) => setRegNo(e.target.value)}
+                          />
+                        </label>
+                        <label className="pt-label">
+                          Temporary password (optional)
+                          <input
+                            maxLength={72}
+                            className="pt-input"
+                            autoComplete="off"
+                            placeholder="Default: Ainf@2026"
+                            value={tempPassword}
+                            onChange={(e) => setTempPassword(e.target.value)}
+                          />
+                        </label>
+                        <label className="pt-label">
+                          Last Name (optional)
+                          <input
+                            maxLength={60}
+                            className="pt-input"
+                            placeholder="Optional"
+                            value={lastName}
+                            onChange={(e) => setLastName(e.target.value)}
+                          />
+                        </label>
+                        <div className="pt-form-grid-2" style={{ gap: 8 }}>
+                          <label className="pt-label">
+                            Valid from
+                            <input
+                              type="date"
+                              className="pt-input"
+                              value={validFrom}
+                              onChange={(e) => setValidFrom(e.target.value)}
+                            />
+                          </label>
+                          <label className="pt-label">
+                            Valid until
+                            <input
+                              type="date"
+                              className="pt-input"
+                              value={validUpto}
+                              onChange={(e) => setValidUpto(e.target.value)}
+                            />
+                          </label>
+                        </div>
+                      </div>
+                    </div>
+
+                    <div className="pt-create-toggles">
+                      <label className={`pt-check-pill${verified ? " is-checked" : ""}`}>
                         <input
                           type="checkbox"
                           checked={verified}
@@ -392,33 +400,33 @@ export function CreateMemberDialog() {
                             }
                           }}
                         />
-                        Mark identity verified immediately (VERIFIED_USER)
+                        <span>Mark identity verified immediately</span>
                       </label>
                       {verified ? (
                         <>
-                          <label className="pt-check" style={{ margin: 0 }}>
+                          <label className={`pt-check-pill${issueCard ? " is-checked" : ""}`}>
                             <input
                               type="checkbox"
                               checked={issueCard}
                               onChange={(e) => setIssueCard(e.target.checked)}
                             />
-                            Grant membership &amp; issue QR Membership ID Card automatically
+                            <span>Grant tier &amp; issue QR ID Card</span>
                           </label>
-                          <label className="pt-check" style={{ margin: 0 }}>
+                          <label className={`pt-check-pill${featuredOnTeam ? " is-checked" : ""}`}>
                             <input
                               type="checkbox"
                               checked={featuredOnTeam}
                               onChange={(e) => setFeaturedOnTeam(e.target.checked)}
                             />
-                            Feature in public &ldquo;Meet the AINF Team&rdquo; (/about-us)
+                            <span>Show on &ldquo;Meet the AINF Team&rdquo;</span>
                           </label>
                         </>
                       ) : null}
                     </div>
 
-                    {error ? <p className="pt-alert pt-alert--error">{error}</p> : null}
+                    {error ? <p className="pt-alert pt-alert--error" style={{ margin: 0 }}>{error}</p> : null}
 
-                    <div className="pt-modal__actions">
+                    <div className="pt-modal__actions" style={{ marginTop: 4, paddingTop: 10, borderTop: "1px solid var(--border)" }}>
                       <button
                         type="button"
                         className="pt-btn pt-btn--ghost"
