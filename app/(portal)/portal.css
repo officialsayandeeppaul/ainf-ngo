@@ -2625,36 +2625,18 @@ textarea.pt-input,
   white-space: nowrap;
 }
 
+/* Copy and Details: one pair of equal buttons. */
 .pt-pay-ref__row {
-  display: flex;
-  flex-wrap: nowrap;
-  align-items: center;
-  gap: 8px;
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(64px, 1fr));
+  gap: 6px;
+  width: 100%;
 }
 
-.pt-pay-ref__link {
-  appearance: none;
-  margin: 0;
-  padding: 0;
-  border: 0;
-  background: none;
-  color: var(--ainf-green-dark);
-  font: inherit;
-  font-size: 12px;
-  font-weight: 400;
-  text-decoration: none;
-  cursor: pointer;
+.pt-pay-ref__row > .pt-btn {
+  width: 100%;
+  padding-inline: 10px;
   white-space: nowrap;
-}
-
-.pt-pay-ref__link:hover {
-  text-decoration: underline;
-}
-
-.pt-pay-ref__link:disabled {
-  color: var(--ink-faint);
-  cursor: wait;
-  text-decoration: none;
 }
 
 .pt-pay-ref__error {
@@ -6277,15 +6259,52 @@ a.pt-segment__btn {
   color: var(--danger);
 }
 
-.pt-gift-receipt-link {
-  display: inline-block;
-  margin-top: 8px;
-  font-size: 13px;
+/* One column of equal-width buttons, right-aligned in the row like the
+   member and CRM action stacks; the result note sits under them. */
+.pt-pay-table td:last-child {
+  text-align: right;
 }
 
+.pt-gift-actions {
+  display: inline-grid;
+  grid-template-columns: minmax(0, 1fr);
+  justify-items: stretch;
+  gap: 6px;
+  width: max-content;
+  min-width: min(152px, 100%);
+  max-width: 100%;
+  text-align: left;
+  vertical-align: top;
+}
+
+.pt-gift-actions > .pt-btn {
+  width: 100%;
+  white-space: nowrap;
+}
+
+/* The note wraps to the buttons' width instead of widening the stack. */
+.pt-gift-actions > .pt-gift-action-note {
+  width: 0;
+  min-width: 100%;
+  text-align: left;
+  line-height: 1.4;
+}
+
+/* Cards on phones: two buttons a row across the card. */
 @media (max-width: 760px) {
-  .pt-gift-action-note {
+  .pt-pay-table td:last-child {
     text-align: left;
+  }
+
+  .pt-gift-actions {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    width: 100%;
+    margin-top: 10px;
+  }
+
+  .pt-gift-actions > .pt-gift-action-note,
+  .pt-gift-actions > .pt-btn:only-child {
+    grid-column: 1 / -1;
   }
 }
 
@@ -6420,9 +6439,6 @@ a.pt-segment__btn {
   text-align: center;
 }
 .pt-pdf-link {
-  margin-left: 12px;
-}
-.pt-gift-receipt-link + .pt-gift-receipt-link {
   margin-left: 12px;
 }
 

@@ -866,12 +866,14 @@
       input.value = giver[key];
     });
     if (signedIn) {
-      ["name", "email"].forEach(function (key) {
+      ["name", "email", "phone"].forEach(function (key) {
         var input = root.querySelector('[name="' + key + '"]');
         if (!input || !giver[key]) return;
         input.readOnly = true;
         input.setAttribute("data-gift-locked", "1");
       });
+      // Same rule as every other form: the account's details, read-only.
+      if (typeof window.__ainfLockAccountFields === "function") window.__ainfLockAccountFields();
     }
   }
 
@@ -985,7 +987,7 @@
       form.addEventListener("blur", function (event) {
         var el = event.target;
         if (!el || !el.name) return;
-        if (el.getAttribute("data-gift-locked") === "1") return;
+        if (el.getAttribute("data-gift-locked") === "1" || el.getAttribute("data-ainf-locked") === "1") return;
         if (el.getAttribute("data-gift-loading") === "1") return;
         if (el.getAttribute("data-ainf-touched") !== "1") return;
         validateGiftField(root, el);
@@ -2738,6 +2740,8 @@
         var el = fields[i];
         var type = (el.getAttribute("type") || "").toLowerCase();
         if (type === "submit" || type === "button" || type === "hidden") continue;
+        // Account details stay: the next message comes from the same member.
+        if (el.getAttribute("data-ainf-locked") === "1") continue;
         setNativeValue(el, "");
       }
       try {
@@ -2751,6 +2755,7 @@
           var node = fields[j];
           var t = (node.getAttribute("type") || "").toLowerCase();
           if (t === "submit" || t === "button" || t === "hidden") continue;
+          if (node.getAttribute("data-ainf-locked") === "1") continue;
           setNativeValue(node, "");
         }
       });
@@ -4507,4 +4512,115 @@
 
   if (document.body) syncPublicTeam();
   else document.addEventListener("DOMContentLoaded", syncPublicTeam);
+
+  // ---- Signed-in members: account details fill and lock every public form ----
+  // Contact, volunteer, donate-now, project pay forms and the donate window all
+  // ask for name, email and mobile. When someone is signed in, those come from
+  // their AINF account: filled in and read-only, so a donation or message is
+  // always filed under the right person (the server enforces the same). A field
+  // the account does not have (a mobile sign-up has no email) stays editable.
+  // Framer re-renders its forms after load, so locks are re-applied whenever
+  // the page changes. Signed-out visitors type freely.
+  var AINF_ACCOUNT_FIELDS = [
+    { key: "name", sel: 'input[name="Name"], input[name="name"]', title: "Your name from your AINF account" },
+    { key: "email", sel: 'input[name="Email"], input[name="email"]', title: "The email on your AINF account" },
+    { key: "phone", sel: 'input[name="Phone Number"], input[name="Phone"], input[name="phone"]', title: "The mobile number on your AINF account" }
+  ];
+  var ainfAccount = null;
+  var ainfAccountState = "idle"; // idle | asking | known
+
+  function ainfAccountValue(key) {
+    if (!ainfAccount) return "";
+    var raw = String(ainfAccount[key] || "").trim();
+    if (key === "phone") return ainfMobileOk(raw) ? ainfMobileDigits(raw) : "";
+    if (key === "email") return /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(raw) ? raw : "";
+    return raw.length >= 2 ? raw.slice(0, 80) : "";
+  }
+
+  function ainfPutValue(el, value) {
+    if (el.value === value) return;
+    var tracker = el._valueTracker;
+    if (tracker && tracker.setValue) tracker.setValue("");
+    if (AINF_VALUE_SETTER) AINF_VALUE_SETTER.call(el, value);
+    else el.value = value;
+    el.setAttribute("value", value);
+    el.classList.remove("framer-form-input-empty");
+    el.dispatchEvent(new Event("input", { bubbles: true }));
+    el.dispatchEvent(new Event("change", { bubbles: true }));
+  }
+
+  function ainfLockAccountFields() {
+    if (!ainfAccount) return;
+    var scopes = document.querySelectorAll("form, .ainf-gift-modal");
+    for (var i = 0; i < scopes.length; i++) {
+      for (var f = 0; f < AINF_ACCOUNT_FIELDS.length; f++) {
+        var field = AINF_ACCOUNT_FIELDS[f];
+        var el = scopes[i].querySelector(field.sel);
+        if (!el || el.type === "hidden") continue;
+        var value = ainfAccountValue(field.key);
+        if (!value) continue;
+        ainfPutValue(el, value);
+        if (el.getAttribute("data-ainf-locked") === "1" && el.readOnly) continue;
+        el.readOnly = true;
+        el.setAttribute("aria-readonly", "true");
+        el.setAttribute("data-ainf-locked", "1");
+        el.setAttribute("title", field.title);
+        el.removeAttribute("data-gift-error");
+      }
+    }
+  }
+
+  function ainfUnlockAccountFields() {
+    var locked = document.querySelectorAll('input[data-ainf-locked="1"]');
+    for (var i = 0; i < locked.length; i++) {
+      locked[i].readOnly = false;
+      locked[i].removeAttribute("aria-readonly");
+      locked[i].removeAttribute("data-ainf-locked");
+      locked[i].removeAttribute("data-gift-locked");
+      locked[i].removeAttribute("title");
+    }
+  }
+
+  function ainfAskAccount() {
+    if (ainfAccountState === "asking") return;
+    ainfAccountState = "asking";
+    fetch("/api/session/state", { credentials: "same-origin", cache: "no-store", headers: { accept: "application/json" } })
+      .then(function (response) { return response.ok ? response.json() : null; })
+      .then(function (state) {
+        ainfAccountState = "known";
+        ainfAccount = state && state.signedIn && state.giver ? state.giver : null;
+        if (ainfAccount) ainfLockAccountFields();
+        else ainfUnlockAccountFields();
+      })
+      .catch(function () {
+        ainfAccountState = "idle";
+      });
+  }
+
+  var ainfAccountTimer = 0;
+  var ainfAccountObserver = new MutationObserver(function () {
+    if (!ainfAccount || ainfAccountTimer) return;
+    ainfAccountTimer = setTimeout(function () {
+      ainfAccountTimer = 0;
+      ainfLockAccountFields();
+    }, 60);
+  });
+
+  function ainfBootAccountLock() {
+    ainfAskAccount();
+    ainfAccountObserver.observe(document.documentElement, { childList: true, subtree: true });
+    // Framer can restore its own state into an input without changing the DOM tree.
+    [600, 1500, 3000, 6000, 10000].forEach(function (ms) {
+      setTimeout(ainfLockAccountFields, ms);
+    });
+  }
+
+  window.addEventListener("ainf-session", function () {
+    ainfAccountState = "idle";
+    ainfAskAccount();
+  });
+  window.__ainfLockAccountFields = ainfLockAccountFields;
+
+  if (document.readyState === "loading") document.addEventListener("DOMContentLoaded", ainfBootAccountLock);
+  else ainfBootAccountLock();
 })();

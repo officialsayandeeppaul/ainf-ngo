@@ -241,26 +241,19 @@ export default async function AdminGiftsPage({ searchParams }: { searchParams: P
                               amount={formatInr(row.amountPaise)}
                               target={row.targetTitle}
                               email={row.donorEmail}
+                              receiptHref={`/donate/receipt/${row.receiptToken}`}
                             />
                           ) : row.status === DonationStatus.REFUNDED ? (
-                            <a className="pt-link" href={`/donate/receipt/${row.receiptToken}`} target="_blank" rel="noopener noreferrer">
-                              Return note
-                            </a>
-                          ) : null}
-                          {row.status === DonationStatus.PAID ? (
-                            <a
-                              className="pt-link pt-gift-receipt-link"
-                              href={`/donate/receipt/${row.receiptToken}`}
-                              target="_blank"
-                              rel="noopener noreferrer"
-                            >
-                              Open receipt
-                            </a>
-                          ) : null}
-                          {row.status === DonationStatus.PAID ? (
-                            <a className="pt-link pt-gift-receipt-link" href={`/donate/receipt/${row.receiptToken}/pdf`} download>
-                              Download PDF
-                            </a>
+                            <div className="pt-gift-actions">
+                              <a
+                                className="pt-btn pt-btn--secondary pt-btn--sm"
+                                href={`/donate/receipt/${row.receiptToken}`}
+                                target="_blank"
+                                rel="noopener noreferrer"
+                              >
+                                Return note
+                              </a>
+                            </div>
                           ) : null}
                         </td>
                       </tr>

@@ -1,5 +1,6 @@
 import { DonationKind, PaymentPurpose } from "@prisma/client";
 import { z } from "zod";
+import { withAccountDetails } from "@/lib/account-details";
 import { getAuthContext } from "@/lib/auth/session";
 import { checkGiftRequest, createGiftOrder } from "@/lib/donations";
 import { env, isDatabaseConfigured, isRazorpayConfigured } from "@/lib/env";
@@ -42,6 +43,11 @@ export async function POST(request: Request) {
     );
   }
 
+  // A signed-in member gives under their own name, email and mobile (the form
+  // shows them locked); a detail the account lacks stays as typed.
+  const viewer = await getAuthContext().catch(() => null);
+  input = withAccountDetails(input, viewer?.user);
+
   const mobile = indianMobile(input.phone);
   if (!mobile) {
     return Response.json(
@@ -57,7 +63,6 @@ export async function POST(request: Request) {
     if (!checked.ok) {
       return Response.json({ error: "rejected", message: checked.message }, { status: checked.status });
     }
-    const viewer = await getAuthContext().catch(() => null);
     const { interest } = await recordPaymentInterest(
       {
         purpose: PaymentPurpose.DONATION,

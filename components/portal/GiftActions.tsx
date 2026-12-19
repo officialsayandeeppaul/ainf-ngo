@@ -4,19 +4,25 @@ import { useState, useTransition } from "react";
 import { useRouter } from "next/navigation";
 import { ConfirmDialog } from "@/components/portal/ConfirmDialog";
 
-/** Return and receipt actions for one received gift in the admin ledger. */
+/**
+ * Receipt and return actions for one received gift in the admin ledger: one
+ * column of equal buttons (links styled as buttons), the irreversible Return
+ * last and in the danger style.
+ */
 export function GiftActions({
   id,
   who,
   amount,
   target,
   email,
+  receiptHref,
 }: {
   id: string;
   who: string;
   amount: string;
   target: string;
   email: string;
+  receiptHref: string;
 }) {
   const router = useRouter();
   const [pending, startTransition] = useTransition();
@@ -59,11 +65,23 @@ export function GiftActions({
   const disabled = busy !== null || pending;
 
   return (
-    <div className="pt-pay-actions">
-      <button type="button" className="pt-btn pt-btn--ghost pt-btn--sm" disabled={disabled} onClick={() => void emailReceipt()}>
+    <div className="pt-gift-actions">
+      <a className="pt-btn pt-btn--secondary pt-btn--sm" href={receiptHref} target="_blank" rel="noopener noreferrer">
+        Open receipt
+      </a>
+      <a className="pt-btn pt-btn--secondary pt-btn--sm" href={`${receiptHref}/pdf`} download>
+        Download PDF
+      </a>
+      <button
+        type="button"
+        className="pt-btn pt-btn--secondary pt-btn--sm"
+        disabled={disabled}
+        aria-busy={busy === "receipt"}
+        onClick={() => void emailReceipt()}
+      >
         {busy === "receipt" ? "Sending…" : "Email receipt"}
       </button>
-      <button type="button" className="pt-btn pt-btn--secondary pt-btn--sm" disabled={disabled} onClick={() => setConfirm(true)}>
+      <button type="button" className="pt-btn pt-btn--danger-soft pt-btn--sm" disabled={disabled} onClick={() => setConfirm(true)}>
         Return
       </button>
       {message ? (

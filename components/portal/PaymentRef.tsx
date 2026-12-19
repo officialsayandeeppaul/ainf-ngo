@@ -296,12 +296,17 @@ export function PaymentRef({
           {shortId(paymentId)}
         </code>
         <div className="pt-pay-ref__row">
-          <button type="button" className="pt-pay-ref__link" onClick={() => void copyPaymentId()}>
+          <button
+            type="button"
+            className="pt-btn pt-btn--secondary pt-btn--sm"
+            onClick={() => void copyPaymentId()}
+            aria-label={copiedAll ? "Payment id copied" : "Copy payment id"}
+          >
             {copiedAll ? "Copied" : "Copy"}
           </button>
           <button
             type="button"
-            className="pt-btn pt-btn--secondary pt-btn--sm pt-btn--pop"
+            className="pt-btn pt-btn--secondary pt-btn--sm"
             onClick={() => void load()}
             disabled={busy}
           >
