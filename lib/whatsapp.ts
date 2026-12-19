@@ -60,7 +60,7 @@ export function buildMemberWhatsAppMessage(input: MemberWhatsAppInput): string {
   if (input.applicationNo) lines.push(`• *Application No.:* ${input.applicationNo}`);
   if (input.regNo) lines.push(`• *Registration No.:* ${input.regNo}`);
 
-  lines.push(`• *Portal Sign-In:* ${origin}/sign-in`);
+  lines.push(`• *Portal Sign-In:* ${origin}/sign-in?method=mobile`);
   if (signInIdentifiers.length > 0) {
     lines.push(`• *Login Using:* ${signInIdentifiers.join(" / ")}`);
   }

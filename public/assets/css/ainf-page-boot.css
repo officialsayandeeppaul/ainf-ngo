@@ -1421,3 +1421,49 @@ a[href*="rajesh_uiux"]{
     min-height:84px;
   }
 }
+
+/* Payment confirmation notice: shown from Razorpay's success until the receipt opens. */
+.ainf-pay-confirming{
+  position:fixed;
+  inset:0;
+  z-index:2147483600;
+  display:grid;
+  place-items:center;
+  padding:20px;
+  background:rgba(15,23,18,.42);
+  -webkit-backdrop-filter:blur(6px);
+  backdrop-filter:blur(6px);
+  outline:none;
+  animation:ainf-pay-fade .2s ease both;
+}
+.ainf-pay-confirming[hidden]{ display:none; }
+.ainf-pay-confirming__card{
+  width:min(380px,100%);
+  display:grid;
+  justify-items:center;
+  gap:10px;
+  padding:28px 24px 24px;
+  border-radius:22px;
+  background:#fff;
+  box-shadow:0 24px 60px rgba(15,23,18,.22);
+  text-align:center;
+  font-family:Onest,Inter,system-ui,sans-serif;
+  color:#1f2a24;
+}
+.ainf-pay-confirming__card strong{ font-size:18px; font-weight:600; }
+.ainf-pay-confirming__card p{ margin:0; font-size:14px; line-height:1.5; color:#5b6660; }
+.ainf-pay-confirming__spin{
+  width:34px;
+  height:34px;
+  border-radius:50%;
+  border:3px solid #d6ebdf;
+  border-top-color:#39a46b;
+  animation:ainf-pay-spin .8s linear infinite;
+}
+html.ainf-pay-confirming-open, html.ainf-pay-confirming-open body{ overflow:hidden; }
+@keyframes ainf-pay-spin{ to{ transform:rotate(360deg); } }
+@keyframes ainf-pay-fade{ from{ opacity:0; } to{ opacity:1; } }
+@media (prefers-reduced-motion: reduce){
+  .ainf-pay-confirming{ animation:none; }
+  .ainf-pay-confirming__spin{ animation-duration:2.4s; }
+}

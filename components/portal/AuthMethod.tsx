@@ -24,11 +24,22 @@ export function AuthMethod({
     }
   }, [method, isSignedIn]);
 
+  // The address keeps the page and tab, so a refresh or a shared link opens the same view.
+  function writeUrl(nextMode: "sign-in" | "sign-up", nextMethod: "email" | "mobile") {
+    const path = nextMode === "sign-in" ? "/sign-in" : "/sign-up";
+    const query = `redirect_url=${encodeURIComponent(next)}${nextMethod === "mobile" ? "&method=mobile" : ""}`;
+    window.history.replaceState(null, "", `${path}?${query}`);
+  }
+
   function switchMode() {
     const nextMode = mode === "sign-in" ? "sign-up" : "sign-in";
     setMode(nextMode);
-    const path = nextMode === "sign-in" ? "/sign-in" : "/sign-up";
-    window.history.replaceState(null, "", `${path}?redirect_url=${encodeURIComponent(next)}`);
+    writeUrl(nextMode, method);
+  }
+
+  function chooseMethod(nextMethod: "email" | "mobile") {
+    setMethod(nextMethod);
+    writeUrl(mode, nextMethod);
   }
 
   return (
@@ -38,7 +49,7 @@ export function AuthMethod({
           type="button"
           className={`pt-segment__btn${method === "email" ? " is-on" : ""}`}
           aria-pressed={method === "email"}
-          onClick={() => setMethod("email")}
+          onClick={() => chooseMethod("email")}
         >
           Email
         </button>
@@ -46,7 +57,7 @@ export function AuthMethod({
           type="button"
           className={`pt-segment__btn${method === "mobile" ? " is-on" : ""}`}
           aria-pressed={method === "mobile"}
-          onClick={() => setMethod("mobile")}
+          onClick={() => chooseMethod("mobile")}
         >
           {mode === "sign-in" ? "Mobile / Aadhaar" : "Mobile"}
         </button>
@@ -68,7 +79,7 @@ export function AuthMethod({
       {method === "email" ? (
         <p className="pt-hint" style={{ margin: 0, textAlign: "center" }}>
           <button type="button" className="pt-auth-switch" onClick={switchMode}>
-            {mode === "sign-in" ? "New number? Create account" : "Already registered? Sign in"}
+            {mode === "sign-in" ? "New here? Create account" : "Already have an account? Sign in"}
           </button>
         </p>
       ) : null}

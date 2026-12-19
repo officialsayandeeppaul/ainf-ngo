@@ -9,6 +9,7 @@ import { NON_REFUNDABLE_MEMBERSHIP, NON_REFUNDABLE_SHORT } from "@/lib/payment-p
 import { parsePlanBenefits, type PlanBenefit } from "@/lib/plan-benefits";
 import type { SavedInterest } from "@/lib/saved-interests";
 import { RefundFootnote, RefundStar } from "@/components/portal/RefundNote";
+import { PaymentConfirming, confirmPaymentWithRetry, useLeaveGuard } from "@/components/portal/PaymentConfirming";
 
 type Plan = {
   id: string;
@@ -51,6 +52,10 @@ type Quote = {
   expiresLabel: string;
   cta: string;
 };
+
+/** After Razorpay took the money but our confirmation could not finish: the webhook records it. */
+const PAYMENT_PENDING_TEXT =
+  "Your payment went through. We are still confirming it: your membership updates within a few minutes. Please do not pay again.";
 
 type RazorpaySuccess = {
   razorpay_order_id?: string;
@@ -173,6 +178,10 @@ export function MembershipPay({
   );
   const [quotes, setQuotes] = useState<Record<string, Quote>>({});
   const [busyId, setBusyId] = useState<string | null>(null);
+  // From Razorpay opening until our server confirms: leaving the page asks first.
+  const [paying, setPaying] = useState(false);
+  const [confirming, setConfirming] = useState(false);
+  useLeaveGuard(paying || confirming);
   const [error, setError] = useState<string | null>(null);
   const [dialog, setDialog] = useState<
     null | { type: "end" } | { type: "stop" } | { type: "switch"; plan: Plan; quote: Quote }
@@ -244,29 +253,29 @@ export function MembershipPay({
           prefill: order.prefill,
           theme: { color: "#39a46b" },
           handler: async (response: RazorpaySuccess) => {
+            setConfirming(true);
             try {
-              const confirm = await fetch("/api/membership/confirm", {
-                method: "POST",
-                headers: { "content-type": "application/json" },
-                body: JSON.stringify(response),
-              });
-              const payload = await confirm.json().catch(() => ({}));
-              if (!confirm.ok) throw new Error(payload.message ?? "Could not confirm payment.");
-              resolve();
-            } catch (err) {
-              reject(err);
+              const confirm = await confirmPaymentWithRetry("/api/membership/confirm", response);
+              const payload = (await confirm.json().catch(() => ({}))) as { message?: string };
+              if (confirm.ok) resolve();
+              else reject(new Error(payload.message ?? PAYMENT_PENDING_TEXT));
+            } catch {
+              reject(new Error(PAYMENT_PENDING_TEXT));
             }
           },
           modal: {
             ondismiss: () => reject(new Error("Payment was closed before it finished.")),
           },
         });
+        setPaying(true);
         checkout.open();
       });
       router.refresh();
     } catch (err) {
       setError(err instanceof Error ? err.message : "Payment did not complete.");
     } finally {
+      setPaying(false);
+      setConfirming(false);
       setBusyId(null);
     }
   }
@@ -530,6 +539,8 @@ export function MembershipPay({
           } else void cancel(true);
         }}
       />
+
+      <PaymentConfirming open={confirming} />
 
       <ConfirmDialog
         open={paused !== null}

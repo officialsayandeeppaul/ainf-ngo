@@ -714,6 +714,103 @@
     }
   }
 
+  // ---- Payment guard: from Razorpay opening until our server has confirmed ----
+  // While checkout is open or the payment is being confirmed, leaving the page
+  // asks first; once Razorpay reports success a full-screen notice says to wait,
+  // and the confirmation is retried through network blips (the confirm endpoint
+  // recognises a repeat). If it still cannot be confirmed, the money is safe:
+  // the Razorpay webhook records it and the receipt follows by email.
+  var AINF_PAY_PENDING_TEXT =
+    "Your payment went through. We are still confirming it: the receipt will arrive by email in a few minutes. Please do not pay again.";
+  var ainfPayGuardOn = false;
+
+  function ainfPayLeaveWarning(event) {
+    event.preventDefault();
+    event.returnValue = "";
+    return "";
+  }
+
+  function ainfPayGuard(on) {
+    if (on === ainfPayGuardOn) return;
+    ainfPayGuardOn = on;
+    if (on) window.addEventListener("beforeunload", ainfPayLeaveWarning);
+    else window.removeEventListener("beforeunload", ainfPayLeaveWarning);
+  }
+
+  function ainfPayConfirming(on) {
+    var box = document.getElementById("ainf-pay-confirming");
+    if (!on) {
+      if (box) box.hidden = true;
+      document.documentElement.classList.remove("ainf-pay-confirming-open");
+      return;
+    }
+    if (!box) {
+      box = document.createElement("div");
+      box.id = "ainf-pay-confirming";
+      box.className = "ainf-pay-confirming";
+      box.setAttribute("role", "alertdialog");
+      box.setAttribute("aria-modal", "true");
+      box.setAttribute("aria-labelledby", "ainf-pay-confirming-title");
+      box.setAttribute("aria-describedby", "ainf-pay-confirming-text");
+      box.innerHTML =
+        '<div class="ainf-pay-confirming__card">' +
+        '<span class="ainf-pay-confirming__spin" aria-hidden="true"></span>' +
+        '<strong id="ainf-pay-confirming-title">Confirming your payment</strong>' +
+        '<p id="ainf-pay-confirming-text">Please do not close or refresh this page. This takes a few seconds.</p>' +
+        "</div>";
+      box.tabIndex = -1;
+      document.body.appendChild(box);
+    }
+    box.hidden = false;
+    document.documentElement.classList.add("ainf-pay-confirming-open");
+    try { box.focus({ preventScroll: true }); } catch (e) { /* ignore */ }
+  }
+
+  // Resolves { ok, body } from /api/donations/confirm; network errors and 5xx are retried.
+  function ainfConfirmPayment(response) {
+    var attempt = 0;
+    function once() {
+      attempt += 1;
+      return fetch("/api/donations/confirm", {
+        method: "POST",
+        headers: { "content-type": "application/json" },
+        body: JSON.stringify(response)
+      })
+        .then(function (res) {
+          return res.json().catch(function () { return {}; }).then(function (body) {
+            if (res.status >= 500 && attempt < 4) throw new Error("retry");
+            return { ok: res.ok, body: body };
+          });
+        })
+        .catch(function (error) {
+          if (attempt >= 4) throw error;
+          return new Promise(function (resolve) { setTimeout(resolve, 1200 * attempt); }).then(once);
+        });
+    }
+    return once();
+  }
+
+  // Success handler shared by every donation checkout: confirm, then the receipt.
+  function ainfFinishDonation(response, onProblem) {
+    ainfPayConfirming(true);
+    ainfConfirmPayment(response)
+      .then(function (done) {
+        if (done.ok && done.body && done.body.receiptPath) {
+          ainfPayGuard(false);
+          location.assign(done.body.receiptPath);
+          return;
+        }
+        ainfPayConfirming(false);
+        ainfPayGuard(false);
+        onProblem((done.body && done.body.message) || AINF_PAY_PENDING_TEXT);
+      })
+      .catch(function () {
+        ainfPayConfirming(false);
+        ainfPayGuard(false);
+        onProblem(AINF_PAY_PENDING_TEXT);
+      });
+  }
+
   function giftRupees(paise) {
     return (paise / 100).toLocaleString("en-IN");
   }
@@ -1360,29 +1457,16 @@
             prefill: { name: name.value.trim(), email: email.value.trim(), contact: "+91" + ainfMobileDigits(phone.value) },
             handler: function (response) {
               ainfRzpThaw();
-              fetch("/api/donations/confirm", {
-                method: "POST",
-                headers: { "content-type": "application/json" },
-                body: JSON.stringify(response)
-              })
-                .then(function (res) {
-                  return res.json().then(function (body) { return { ok: res.ok, body: body }; });
-                })
-                .then(function (done) {
-                  giftBusy = false;
-                  if (button) button.disabled = false;
-                  if (done.ok && done.body.receiptPath) location.assign(done.body.receiptPath);
-                  else giftNote(root, (done.body && done.body.message) || "If money left your account, the receipt will arrive by email.", true);
-                })
-                .catch(function () {
-                  giftBusy = false;
-                  if (button) button.disabled = false;
-                  giftNote(root, "If money left your account, the receipt will arrive by email.", true);
-                });
+              ainfFinishDonation(response, function (message) {
+                giftBusy = false;
+                if (button) button.disabled = false;
+                giftNote(root, message, true);
+              });
             },
             modal: {
               ondismiss: function () {
                 ainfRzpThaw();
+                ainfPayGuard(false);
                 giftBusy = false;
                 if (button) button.disabled = false;
                 giftNote(root, "The donation was not taken.", false);
@@ -1390,6 +1474,7 @@
             }
           });
           ainfRzpFreeze();
+          ainfPayGuard(true);
           checkoutBox.open();
         }, function () {
           giftBusy = false;
@@ -3940,27 +4025,15 @@
               theme: { color: "#1c7d48" },
               handler: function (response) {
                 ainfRzpThaw();
-                fetch("/api/donations/confirm", {
-                  method: "POST",
-                  headers: { "content-type": "application/json" },
-                  body: JSON.stringify(response)
-                })
-                  .then(function (res) {
-                    return res.json().then(function (body) { return { ok: res.ok, body: body }; });
-                  })
-                  .then(function (done) {
-                    releaseProjectPay(form);
-                    if (done.ok && done.body.receiptPath) location.assign(done.body.receiptPath);
-                    else projectPayNote(form, (done.body && done.body.message) || "If money left your account, the receipt will arrive by email.");
-                  })
-                  .catch(function () {
-                    releaseProjectPay(form);
-                    projectPayNote(form, "If money left your account, the receipt will arrive by email.");
-                  });
+                ainfFinishDonation(response, function (message) {
+                  releaseProjectPay(form);
+                  projectPayNote(form, message);
+                });
               },
               modal: {
                 ondismiss: function () {
                   ainfRzpThaw();
+                  ainfPayGuard(false);
                   releaseProjectPay(form);
                   projectPayNote(form, "");
                 }
@@ -3972,10 +4045,12 @@
               projectPayNote(form, "The payment did not go through. You can try again.");
             });
             ainfRzpFreeze();
+            ainfPayGuard(true);
             checkoutBox.open();
             projectPayNote(form, "");
           } catch (error) {
             ainfRzpThaw();
+            ainfPayGuard(false);
             releaseProjectPay(form);
             projectPayNote(form, "Payment could not be opened. Try again.");
           }
@@ -4224,27 +4299,20 @@
             order_id: result.body.razorpayOrderId,
             prefill: { name: name.value.trim(), email: email.value.trim(), contact: "+91" + ainfMobileDigits(phone.value) },
             handler: function (response) {
-              fetch("/api/donations/confirm", {
-                method: "POST",
-                headers: { "content-type": "application/json" },
-                body: JSON.stringify(response)
-              })
-                .then(function (res) {
-                  return res.json().then(function (body) { return { ok: res.ok, body: body }; });
-                })
-                .then(function (done) {
-                  busy = false;
-                  if (done.ok && done.body.receiptPath) location.assign(done.body.receiptPath);
-                  else note((done.body && done.body.message) || "If money left your account, the receipt will arrive by email.", true);
-                });
+              ainfFinishDonation(response, function (message) {
+                busy = false;
+                note(message, true);
+              });
             },
             modal: {
               ondismiss: function () {
+                ainfPayGuard(false);
                 busy = false;
                 note("The donation was not taken.", false);
               }
             }
           });
+          ainfPayGuard(true);
           checkoutBox.open();
     }
 

@@ -3,18 +3,28 @@
 import { useState } from "react";
 import { useRouter } from "next/navigation";
 
+import { useLeaveGuard } from "./PaymentConfirming";
 import { LockedArt } from "./VerifyArt";
 import { PhoneField, isMobileDigits, mobileDigits } from "./PhoneField";
 type ApiError = { error: string; message?: string; retryable?: boolean; keys?: string[] };
 
+// A dropped connection resolves as a failed answer, so no button is left spinning.
 async function postJson(url: string, body?: unknown) {
-  const response = await fetch(url, {
-    method: "POST",
-    headers: { "content-type": "application/json" },
-    body: body ? JSON.stringify(body) : undefined,
-  });
-  const payload = await response.json().catch(() => ({}));
-  return { ok: response.ok, status: response.status, payload };
+  try {
+    const response = await fetch(url, {
+      method: "POST",
+      headers: { "content-type": "application/json" },
+      body: body ? JSON.stringify(body) : undefined,
+    });
+    const payload = await response.json().catch(() => ({}));
+    return { ok: response.ok, status: response.status, payload };
+  } catch {
+    return {
+      ok: false,
+      status: 0,
+      payload: { error: "network", message: "Could not reach the server. Check your connection and try again." },
+    };
+  }
 }
 
 function Alert({ tone, children }: { tone: "error" | "success" | "warning"; children: React.ReactNode }) {
@@ -141,6 +151,8 @@ export function PanFlow({
   const router = useRouter();
   const [state, setState] = useState<PanState>({ kind: "idle" });
   const [busy, setBusy] = useState(false);
+  // A PAN check counts toward the daily limit: leaving mid-check asks first.
+  useLeaveGuard(busy);
   const [pan, setPan] = useState("");
   const [name, setName] = useState("");
   const [dob, setDob] = useState("");
@@ -309,6 +321,7 @@ export function OtpFlow({ phoneHint }: { phoneHint?: string | null }) {
   const [phone, setPhone] = useState(() => mobileDigits(phoneHint));
   const [code, setCode] = useState("");
   const [busy, setBusy] = useState(false);
+  useLeaveGuard(busy);
   const [state, setState] = useState<OtpState>({ kind: "idle" });
 
   const phoneOk = isMobileDigits(phone);

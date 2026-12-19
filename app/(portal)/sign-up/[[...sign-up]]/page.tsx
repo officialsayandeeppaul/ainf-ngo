@@ -10,7 +10,7 @@ export const metadata: Metadata = { title: "Create an account" };
 export default async function SignUpPage({
   searchParams,
 }: {
-  searchParams: Promise<{ redirect_url?: string }>;
+  searchParams: Promise<{ redirect_url?: string; method?: string }>;
 }) {
   if (!isClerkConfigured) {
     return (
@@ -29,7 +29,7 @@ export default async function SignUpPage({
     <PortalShell role={null}>
       <div className="pt-center">
         <div className="pt-auth">
-          <AuthMethod initialMode="sign-up" next={next} />
+          <AuthMethod initialMode="sign-up" next={next} initialMethod={params.method === "mobile" ? "mobile" : "email"} />
         </div>
       </div>
     </PortalShell>

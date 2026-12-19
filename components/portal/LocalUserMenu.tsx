@@ -39,7 +39,8 @@ export function LocalUserMenu({
     try {
       await fetch("/api/auth/sign-out", { method: "POST" });
     } finally {
-      window.location.href = "/sign-in";
+      // Mobile / Aadhaar members land back on their own tab.
+      window.location.href = "/sign-in?method=mobile";
     }
   }
 

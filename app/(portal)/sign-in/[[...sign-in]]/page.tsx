@@ -24,7 +24,8 @@ export default async function SignInPage({
 
   const params = await searchParams;
   const next = safeSignInReturn(params.redirect_url);
-  const initialMethod = params.method === "email" ? "email" : "mobile";
+  // Email opens first; links meant for mobile / Aadhaar members add ?method=mobile.
+  const initialMethod = params.method === "mobile" ? "mobile" : "email";
 
   return (
     <PortalShell role={null}>
