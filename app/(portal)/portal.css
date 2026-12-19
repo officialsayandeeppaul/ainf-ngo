@@ -362,6 +362,90 @@ body.ainf-portal b {
   z-index: 10060 !important;
 }
 
+/* Clerk "Manage account" modal: always fits the window (Clerk's default is a
+   fixed 44rem card 4rem from the top, which runs off shorter screens). The
+   page behind stops scrolling and the card's own page scrolls inside it. */
+html:has(.cl-modalBackdrop),
+html:has(.cl-modalBackdrop) body {
+  overflow: hidden !important;
+}
+
+.cl-modalBackdrop {
+  align-items: center !important;
+  overflow: hidden !important;
+  height: 100vh !important;
+  height: 100dvh !important;
+  padding: 16px !important;
+  box-sizing: border-box !important;
+}
+
+.cl-modalContent {
+  margin: 0 !important;
+  max-height: 100% !important;
+}
+
+.cl-modalContent .cl-cardBox {
+  max-height: calc(100dvh - 32px) !important;
+}
+
+.cl-userProfile-root .cl-cardBox {
+  height: min(44rem, calc(100dvh - 32px)) !important;
+}
+
+@media (max-width: 640px) {
+  .cl-modalBackdrop {
+    padding: 10px !important;
+  }
+
+  .cl-modalContent .cl-cardBox {
+    max-height: calc(100dvh - 20px) !important;
+  }
+
+  .cl-userProfile-root .cl-cardBox {
+    height: calc(100dvh - 20px) !important;
+  }
+}
+
+/* Theme-green scrollbars: the portal page and every Clerk scroll area */
+html:has(body.ainf-portal)::-webkit-scrollbar,
+.pt-app:not(.pt-app--dash) .pt-center::-webkit-scrollbar,
+[class*="cl-"]::-webkit-scrollbar {
+  width: 10px !important;
+  height: 10px !important;
+  background: transparent !important;
+}
+
+html:has(body.ainf-portal)::-webkit-scrollbar-track,
+.pt-app:not(.pt-app--dash) .pt-center::-webkit-scrollbar-track,
+[class*="cl-"]::-webkit-scrollbar-track {
+  background: transparent !important;
+}
+
+html:has(body.ainf-portal)::-webkit-scrollbar-thumb,
+.pt-app:not(.pt-app--dash) .pt-center::-webkit-scrollbar-thumb,
+[class*="cl-"]::-webkit-scrollbar-thumb {
+  background: rgba(57, 164, 107, 0.45) !important;
+  border: 2.5px solid transparent !important;
+  border-radius: 999px !important;
+  background-clip: padding-box !important;
+}
+
+html:has(body.ainf-portal)::-webkit-scrollbar-thumb:hover,
+.pt-app:not(.pt-app--dash) .pt-center::-webkit-scrollbar-thumb:hover,
+[class*="cl-"]::-webkit-scrollbar-thumb:hover {
+  background: var(--ainf-green) !important;
+  background-clip: padding-box !important;
+}
+
+@supports not selector(::-webkit-scrollbar) {
+  html:has(body.ainf-portal),
+  .pt-app:not(.pt-app--dash) .pt-center,
+  [class*="cl-"] {
+    scrollbar-width: thin;
+    scrollbar-color: rgba(57, 164, 107, 0.55) transparent !important;
+  }
+}
+
 .pt-account {
   display: inline-flex;
   align-items: center;
@@ -1109,6 +1193,24 @@ body.ainf-portal b {
 
 .pt-app:not(.pt-app--dash) .pt-app__row {
   padding-top: 96px;
+}
+
+/* Sign-in / sign-up are exactly one screen tall: header and footer stay put
+   and only the middle scrolls, and only when the form is taller than it. */
+.pt-app:not(.pt-app--dash):has(.pt-auth) {
+  height: 100vh;
+  height: 100dvh;
+  min-height: 0;
+  overflow: hidden;
+}
+
+.pt-app:not(.pt-app--dash):has(.pt-auth) .pt-app__row,
+.pt-app:not(.pt-app--dash):has(.pt-auth) .pt-app__body {
+  min-height: 0;
+}
+
+.pt-app:not(.pt-app--dash):has(.pt-auth) .pt-center {
+  overscroll-behavior: contain;
 }
 
 @media (max-width: 900px) {

@@ -1467,3 +1467,29 @@ html.ainf-pay-confirming-open, html.ainf-pay-confirming-open body{ overflow:hidd
   .ainf-pay-confirming{ animation:none; }
   .ainf-pay-confirming__spin{ animation-duration:2.4s; }
 }
+
+/* Page scrollbar in the site's green (matches the portal and sign-in). */
+html::-webkit-scrollbar{
+  width:10px;
+  height:10px;
+  background:transparent;
+}
+html::-webkit-scrollbar-track{
+  background:transparent;
+}
+html::-webkit-scrollbar-thumb{
+  background:rgba(57,164,107,.45);
+  border:2.5px solid transparent;
+  border-radius:999px;
+  background-clip:padding-box;
+}
+html::-webkit-scrollbar-thumb:hover{
+  background:#39a46b;
+  background-clip:padding-box;
+}
+@supports not selector(::-webkit-scrollbar){
+  html{
+    scrollbar-width:thin;
+    scrollbar-color:rgba(57,164,107,.55) transparent;
+  }
+}
