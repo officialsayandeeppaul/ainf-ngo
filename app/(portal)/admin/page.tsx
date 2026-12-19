@@ -129,7 +129,7 @@ export default async function AdminPage({
           </div>
         ) : null}
 
-        <div className="pt-grid pt-grid--3" style={{ marginBottom: 18 }}>
+        <div className="pt-grid pt-grid--stats" style={{ marginBottom: 18 }}>
           <div className="pt-stat">
             <p className="pt-stat__label">Total users</p>
             <p className="pt-stat__value">{totalUsers}</p>

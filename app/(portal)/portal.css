@@ -162,6 +162,15 @@ body.ainf-portal b {
   margin: 0;
 }
 
+/* A loading skeleton shows at once and holds still; only the page that replaces
+   it fades in. (Both used to run pt-enter, so every visit faded in twice.) */
+.pt-main[aria-busy="true"],
+[aria-busy="true"] .pt-main,
+.pt-center[aria-busy="true"],
+.pt-center:has(> [aria-busy="true"]) {
+  animation: none;
+}
+
 @keyframes pt-enter {
   from {
     opacity: 0;
@@ -1266,7 +1275,13 @@ body.ainf-portal b {
 }
 
 .pt-grid--3 {
-  grid-template-columns: repeat(4, minmax(0, 1fr));
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+}
+
+/* Stat tiles in any number (the admin overview shows 5-7, by settings): equal
+   tiles that always fill the row edge to edge, wrapping when narrow. */
+.pt-grid--stats {
+  grid-template-columns: repeat(auto-fit, minmax(168px, 1fr));
 }
 
 .pt-grid--span {
@@ -2838,6 +2853,21 @@ textarea.pt-input,
   min-width: 0;
 }
 
+/* Lists a member reads (saved requests, payments) use the body font and line up
+   with the card title above them; audit-style lists keep the monospace. */
+.pt-activity--plain .pt-activity__row {
+  padding: 12px 22px;
+}
+.pt-activity--plain .pt-activity__action {
+  font-family: var(--font);
+  font-size: 14px;
+  color: var(--ink);
+}
+.pt-activity--plain + .pt-refund-foot--inset {
+  padding-left: 22px;
+  padding-right: 22px;
+}
+
 .pt-activity__time {
   color: var(--ink-faint);
   font-size: 12.5px;
@@ -3678,7 +3708,6 @@ form.pt-card .pt-btn--sm {
 
 @media (max-width: 800px) {
   .pt-grid--2,
-  .pt-grid--3,
   .pt-grid--methods,
   .pt-plan-grid,
   .pt-plan-list {
@@ -3701,6 +3730,11 @@ form.pt-card .pt-btn--sm {
 }
 
 @media (max-width: 640px) {
+  /* Three stat cards stay side by side down to small tablets; phones stack them. */
+  .pt-grid--3 {
+    grid-template-columns: 1fr;
+  }
+
   .pt-app--dash {
     --dash-gutter: 10px;
     --dash-nav-h: 68px;

@@ -151,7 +151,7 @@ function AdminBody() {
     <>
       <Bar width="110px" height={10} />
       <Bar width="200px" height={28} className="pt-skel--title" />
-      <div className="pt-grid pt-grid--3" style={{ marginBottom: 18 }}>
+      <div className="pt-grid pt-grid--stats" style={{ marginBottom: 18 }}>
         {Array.from({ length: 4 }, (_, i) => (
           <div className="pt-stat" key={i}>
             <Bar width="50%" height={10} />

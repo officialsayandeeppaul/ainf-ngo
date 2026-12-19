@@ -83,7 +83,7 @@ export function SavedInterests({ rows, title = "Your saved requests" }: { rows: 
           {title}
         </h2>
       </div>
-      <div className="pt-activity">
+      <div className="pt-activity pt-activity--plain">
         {rows.map((row) => {
           const status = INTEREST_STATUS[row.status];
           return (
@@ -467,7 +467,7 @@ export function MembershipPay({
         {payments.length === 0 ? (
           <p className="pt-empty">No payments yet.</p>
         ) : (
-          <div className="pt-activity">
+          <div className="pt-activity pt-activity--plain">
             {payments.map((row) => (
               <div className="pt-activity__row" key={row.id}>
                 <span className="pt-activity__action">
