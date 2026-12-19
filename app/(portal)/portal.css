@@ -7008,3 +7008,29 @@ button.pt-told {
   border-color: var(--ainf-green);
   background: var(--ainf-green-soft);
 }
+
+/* Aadhaar ID in the member dossier: masked value with Show / Copy / Hide. */
+.pt-aadhaar {
+  display: grid;
+  gap: 6px;
+}
+
+.pt-aadhaar__row {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px;
+}
+
+.pt-aadhaar__value {
+  font-variant-numeric: tabular-nums;
+  letter-spacing: 0.02em;
+  min-width: 13ch;
+}
+
+.pt-aadhaar__note {
+  margin: 0;
+  font-size: 12.5px;
+  line-height: 1.4;
+  color: var(--ink-muted);
+}

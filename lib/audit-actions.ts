@@ -7,6 +7,7 @@ export const AuditAction = {
   UserUpdated: "user.updated",
   UserDeleted: "user.deleted",
   UsersExported: "user.exported",
+  AadhaarRevealed: "user.aadhaar_revealed",
   WhatsAppShared: "user.whatsapp_shared",
   RoleChanged: "user.role_changed",
   UserSuspended: "user.suspended",

@@ -133,6 +133,7 @@ async function main() {
     memberPlaceholderClerkId,
   } = await import("../lib/member-auth");
   const { neonPoolConfig } = await import("../lib/pg");
+  const { openAadhaar, sealAadhaar } = await import("../lib/aadhaar-vault");
   const {
     DESIGNATION_TIER_SPECS,
     SHEET_TABS,
@@ -213,6 +214,7 @@ async function main() {
         designation: true,
         aadhaarHash: true,
         aadhaarLast4: true,
+        aadhaarSealed: true,
         passwordHash: true,
         role: true,
         status: true,
@@ -339,6 +341,7 @@ async function main() {
                 applicationNo: rec.applicationNo,
                 aadhaarHash,
                 aadhaarLast4: rec.aadhaarLast4,
+                aadhaarSealed: rec.aadhaarDigits ? sealAadhaar(rec.aadhaarDigits) : null,
                 designation: rec.designation,
                 passwordHash,
                 mustChangePassword: true,
@@ -398,6 +401,7 @@ async function main() {
             existing.designation === rec.designation &&
             existing.aadhaarHash === aadhaarHash &&
             existing.aadhaarLast4 === rec.aadhaarLast4 &&
+            (rec.aadhaarDigits ? openAadhaar(existing.aadhaarSealed) === rec.aadhaarDigits : existing.aadhaarSealed === null) &&
             existing.passwordHash !== null &&
             existing.role === Role.VERIFIED_USER &&
             existing.kycStatus === KycStatus.APPROVED &&
@@ -435,6 +439,7 @@ async function main() {
                 designation: rec.designation,
                 aadhaarHash,
                 aadhaarLast4: rec.aadhaarLast4,
+                aadhaarSealed: rec.aadhaarDigits ? sealAadhaar(rec.aadhaarDigits) : null,
                 ...(existing.passwordHash
                   ? {}
                   : {

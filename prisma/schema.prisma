@@ -70,6 +70,8 @@ model User {
   applicationNo      String?    @unique
   aadhaarHash        String?
   aadhaarLast4       String?
+  /// Full Aadhaar digits, AES-256-GCM sealed (lib/aadhaar-vault.ts); opened only by an audited super-admin request.
+  aadhaarSealed      String?
   designation        String?
   featuredOnTeam     Boolean    @default(false)
   passwordHash       String?

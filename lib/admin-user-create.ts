@@ -7,6 +7,7 @@ import {
   UserStatus,
 } from "@prisma/client";
 import { revalidatePath } from "next/cache";
+import { sealAadhaar } from "./aadhaar-vault";
 import { AuditAction, recordAudit } from "./audit";
 import { randomToken } from "./crypto";
 import { db } from "./db";
@@ -290,6 +291,7 @@ export async function createMemberByAdmin(params: {
       applicationNo,
       aadhaarHash: aadhaarDigits ? hashAadhaar(aadhaarDigits) : null,
       aadhaarLast4: aadhaarDigits ? aadhaarDigits.slice(-4) : null,
+      aadhaarSealed: aadhaarDigits ? sealAadhaar(aadhaarDigits) : null,
       designation,
       featuredOnTeam,
       passwordHash,

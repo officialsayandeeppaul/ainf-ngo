@@ -4,6 +4,7 @@ import { parseIsoDateBound } from "./admin-user-create";
 import { AuditAction, recordAudit } from "./audit";
 import { randomToken } from "./crypto";
 import { db } from "./db";
+import { sealAadhaar } from "./aadhaar-vault";
 import { hashAadhaar, normalizeAadhaarDigits } from "./member-auth";
 import { isValidCardRegNo } from "./membership-card-art";
 import { e164India, indianMobile } from "./mobile-auth";
@@ -98,10 +99,12 @@ export async function updateMemberDetailsByAdmin(params: {
 
   let nextAadhaarHash: string | null | undefined = undefined;
   let nextAadhaarLast4: string | null | undefined = undefined;
+  let nextAadhaarSealed: string | null | undefined = undefined;
   const rawAadhaar = (input.aadhaar ?? "").trim();
   if (input.clearAadhaar) {
     nextAadhaarHash = null;
     nextAadhaarLast4 = null;
+    nextAadhaarSealed = null;
   } else if (rawAadhaar) {
     const digits = normalizeAadhaarDigits(rawAadhaar);
     if (!digits) {
@@ -114,6 +117,7 @@ export async function updateMemberDetailsByAdmin(params: {
     }
     nextAadhaarHash = hashAadhaar(digits);
     nextAadhaarLast4 = digits.slice(-4);
+    nextAadhaarSealed = sealAadhaar(digits);
   }
 
   let nextEmail: string | undefined = undefined;
@@ -274,7 +278,7 @@ export async function updateMemberDetailsByAdmin(params: {
       address,
       ...(nextDesignationRaw ? { designation: nextDesignationRaw } : {}),
       ...(phoneE164 !== undefined ? { phone: phoneE164 } : {}),
-      ...(nextAadhaarHash !== undefined ? { aadhaarHash: nextAadhaarHash, aadhaarLast4: nextAadhaarLast4 } : {}),
+      ...(nextAadhaarHash !== undefined ? { aadhaarHash: nextAadhaarHash, aadhaarLast4: nextAadhaarLast4, aadhaarSealed: nextAadhaarSealed } : {}),
       ...(nextEmail !== undefined ? { email: nextEmail } : {}),
       ...(nextAppNo !== undefined ? { applicationNo: nextAppNo } : {}),
       ...(nextValidFrom !== undefined ? { membershipPeriodStartedAt: nextValidFrom } : {}),

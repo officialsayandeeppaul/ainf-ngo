@@ -47,6 +47,7 @@ import { interestLabel } from "@/lib/payment-interest";
 import { getVerificationPolicy } from "@/lib/verification-policy";
 import { plainCode } from "@/lib/plain-labels";
 import { MemberMessageTools } from "@/components/portal/MemberMessageTools";
+import { AadhaarReveal } from "@/components/portal/AadhaarReveal";
 import { getUserGiving } from "@/lib/user-donations";
 import { PortalDateField } from "@/components/portal/PortalDateField";
 import { VerifyMethodStack } from "@/components/portal/VerifyMethods";
@@ -482,7 +483,17 @@ export default async function AdminCrmDossierPage({
               <dt>Designation</dt>
               <dd>{member.designation ?? "—"}</dd>
               <dt>Aadhaar ID</dt>
-              <dd>{member.aadhaarLast4 ? maskAadhaarLast4(member.aadhaarLast4) : "—"}</dd>
+              <dd>
+                {member.aadhaarLast4 ? (
+                  <AadhaarReveal
+                    userId={member.id}
+                    masked={maskAadhaarLast4(member.aadhaarLast4) ?? "—"}
+                    stored={Boolean(member.aadhaarSealed)}
+                  />
+                ) : (
+                  "—"
+                )}
+              </dd>
               <dt>Father&apos;s Name</dt>
               <dd>{member.fatherName ?? "—"}</dd>
               <dt>Area / Address</dt>

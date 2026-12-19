@@ -3,7 +3,7 @@
 import { useCallback, useState } from "react";
 import { shortId } from "@/lib/audit-display";
 
-async function writeClipboard(value: string): Promise<boolean> {
+export async function writeClipboard(value: string): Promise<boolean> {
   try {
     if (navigator.clipboard?.writeText) {
       await navigator.clipboard.writeText(value);
