@@ -2,6 +2,7 @@ import { clerkClient } from "@clerk/nextjs/server";
 import { NextResponse } from "next/server";
 import { z } from "zod";
 import { AuditAction, recordAudit } from "@/lib/audit";
+import { isMovedClerkAccount, MOVED_ACCOUNT_MESSAGE } from "@/lib/clerk-moved";
 import { db } from "@/lib/db";
 import { isClerkConfigured, isDatabaseConfigured } from "@/lib/env";
 import {
@@ -86,6 +87,7 @@ export async function POST(request: Request) {
 
   const clerk = isClerkConfigured ? await clerkClient() : null;
   const matched: typeof filtered = [];
+  let moved = false;
 
   for (const candidate of filtered) {
     if (candidate.passwordHash) {
@@ -102,9 +104,14 @@ export async function POST(request: Request) {
         });
         if (checked.verified) matched.push(candidate);
       } catch {
-        // Ignore Clerk password mismatch for this candidate.
+        // A wrong password, or an account made on the previous Clerk instance.
+        if (await isMovedClerkAccount(clerk.users, candidate)) moved = true;
       }
     }
+  }
+
+  if (matched.length === 0 && moved) {
+    return NextResponse.json({ error: "moved", message: MOVED_ACCOUNT_MESSAGE }, { status: 401 });
   }
 
   if (matched.length === 0) {

@@ -3,6 +3,8 @@ import { sendTextOtp } from "@/lib/apitxt";
 import { AuditAction, recordAudit } from "@/lib/audit";
 import { isClerkConfigured, isDatabaseConfigured, isTextOtpConfigured } from "@/lib/env";
 import { beginMobileRegistration, indianMobile, newOtpCode } from "@/lib/mobile-auth";
+import { clerkClient } from "@clerk/nextjs/server";
+import { isMovedClerkAccount } from "@/lib/clerk-moved";
 import { findMobileAccount } from "@/lib/mobile-user";
 import { checkRateLimit, rateLimitResponse } from "@/lib/ratelimit";
 import { contextFromRequest } from "@/lib/request-context";
@@ -45,8 +47,10 @@ export async function POST(request: Request) {
   const phoneLimit = await checkRateLimit("otpSend", `mobile-reg:${phone}`);
   if (!phoneLimit.success) return rateLimitResponse(phoneLimit, "otpSend");
 
+  // A number left behind by the Clerk instance move may register again: the
+  // text code proves it, and the password step keeps the same member row.
   const existing = await findMobileAccount(phone);
-  if (existing) {
+  if (existing && !(await isMovedClerkAccount((await clerkClient()).users, existing))) {
     return Response.json(
       { error: "taken", message: "That mobile number already has an account. Sign in instead." },
       { status: 409 }

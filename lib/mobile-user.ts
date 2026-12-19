@@ -7,7 +7,7 @@ export async function findMobileAccount(phone10: string) {
   const email = mobileAccountEmail(phone10);
   return db.user.findFirst({
     where: { OR: [{ phone }, { email }] },
-    select: { clerkId: true, firstName: true },
+    select: { id: true, clerkId: true, firstName: true, passwordHash: true },
   });
 }
 

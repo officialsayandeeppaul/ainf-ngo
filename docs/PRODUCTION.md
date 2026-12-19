@@ -121,10 +121,82 @@ cannot be delivered.
 
 | What | Why | How |
 |---|---|---|
-| **Clerk production instance** | The current keys are a development instance: Clerk shows a "Development mode" badge and applies development limits. | Clerk → create a Production instance for `theainf.in`, add its DNS records in Hostinger, replace both Clerk keys in Vercel, redeploy. The super admin row links on first sign-in in the new instance as well. |
+| **Clerk production instance** | The current keys are a development instance: Clerk shows a "Development mode" badge and applies development limits. | Follow [Clerk production](#clerk-production) below, in order. |
 | **Razorpay live mode** | Current keys are `rzp_test_`: checkout works but no real money moves. | Complete Razorpay KYC → Live mode → create live API keys and the same webhook (`https://theainf.in/api/webhooks/razorpay`) with its **own** random secret → replace the three Razorpay values → redeploy. |
-| Clerk webhook (optional) | Keeps profile edits and deletions in sync. | Clerk → Webhooks → `https://theainf.in/api/webhooks/clerk`, events `user.created`, `user.updated`, `user.deleted` → secret into `CLERK_WEBHOOK_SIGNING_SECRET`. |
 | APITXT sender id (optional) | Plain text-message notices (verification result, suspension). OTP works without it. | Once APITXT approves a sender id, add `APITXT_SENDER_ID`. |
+
+### Clerk production
+
+Do the steps in this order. The live keys only work once `clerk.theainf.in`
+serves HTTPS, so switching the keys before step 3 is done breaks email sign-in.
+
+**Who is affected.** Members imported from the sheet sign in with a password
+kept in our own database and are not affected. Accounts made through Clerk on
+the development instance get a new Clerk user in production:
+
+- Email accounts, the super admin included: sign up again at `/sign-up` with
+  the same email and confirm the code. The account links to the existing row by
+  email; role, membership and history stay. The old password does not carry over.
+- Mobile sign-ups: sign-in says sign-in moved; they choose **Sign up**, enter the
+  same number and the text code, and set a new password. The same row is kept
+  (needs the "moved account" release live before the switch).
+
+**1. Instance settings** (Clerk → Production instance), matching development:
+
+| Setting | Value |
+|---|---|
+| Email | On, required, verify at sign-up with **email code**, used to sign in |
+| Username | On, **required** (mobile sign-ups are created with a username; without it they fail) |
+| Password | On, required; Clerk's default minimum length |
+| Phone number | Off (mobile sign-in uses our own text codes) |
+| First / last name | On, optional |
+| Google | On with **custom credentials** (step 2), or off |
+| Apple | Off, unless there is a paid Apple Developer account |
+| Attack protection | Bot sign-up protection on |
+| Paths | Sign-in `/sign-in`, sign-up `/sign-up`, after sign-out `/`, on `https://theainf.in` |
+
+**2. Google sign-in** (if kept). Google Cloud Console → OAuth consent screen
+(External, app name "All Indian Nevarlands Foundation", authorised domain
+`theainf.in`, publish) → Credentials → OAuth client ID → Web application.
+JavaScript origin `https://theainf.in`; redirect URI as Clerk shows it under
+Social connections → Google (`https://clerk.theainf.in/v1/oauth_callback`).
+Paste client ID and secret into Clerk.
+
+**3. DNS** (Hostinger → theainf.in → DNS records): the five CNAMEs from
+Clerk → Domains, names without `.theainf.in`:
+
+| Name | Points to |
+|---|---|
+| `clerk` | `frontend-api.clerk.services` (already added) |
+| `accounts` | `accounts.clerk.services` |
+| `clkmail` | as shown by Clerk (`mail.….clerk.services`) |
+| `clk._domainkey` | as shown by Clerk (`dkim1.….clerk.services`) |
+| `clk2._domainkey` | as shown by Clerk (`dkim2.….clerk.services`) |
+
+Clerk → Domains → **Verify configuration**; wait until all rows and the SSL
+certificates show as issued. Check: `https://clerk.theainf.in/v1/environment`
+opens without a certificate error.
+
+**4. Webhook.** Clerk (production) → Webhooks → Add endpoint
+`https://theainf.in/api/webhooks/clerk`, events `user.created`, `user.updated`,
+`user.deleted`; copy the signing secret (`whsec_…`). Do not use "Send example":
+the example user would be written to the production database.
+
+**5. Vercel** (project `ainf-production` only; beta keeps development keys)
+→ Settings → Environment Variables → Production:
+
+| Variable | Value |
+|---|---|
+| `NEXT_PUBLIC_CLERK_PUBLISHABLE_KEY` | `pk_live_…` |
+| `CLERK_SECRET_KEY` | `sk_live_…` (a fresh one if the old one was ever shown or shared) |
+| `CLERK_WEBHOOK_SIGNING_SECRET` | `whsec_…` from step 4 |
+
+The sign-in/up URL variables stay. Redeploy (the publishable key is built into
+the pages).
+
+**6. Check.** `/sign-up` with `contact@theainf.in` → code → `/admin` opens.
+Clerk → Webhooks shows a successful `user.created`. A sheet member signs in
+with mobile/Aadhaar as before.
 
 After changing any variable in Vercel, **redeploy** (Deployments → latest →
 Redeploy, or re-run the workflow): running deployments keep their old values.

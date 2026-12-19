@@ -1,6 +1,8 @@
 import { clerkClient } from "@clerk/nextjs/server";
 import { z } from "zod";
 import { AuditAction, recordAudit } from "@/lib/audit";
+import { isMovedClerkAccount } from "@/lib/clerk-moved";
+import { db } from "@/lib/db";
 import { isClerkConfigured, isDatabaseConfigured } from "@/lib/env";
 import { claimMobilePassword, completeMobileRegistration, e164India, indianMobile, mobileAccountEmail, passwordOk } from "@/lib/mobile-auth";
 import { ensureMobileUser, findMobileAccount } from "@/lib/mobile-user";
@@ -63,8 +65,12 @@ export async function POST(request: Request) {
     );
   }
 
+  const client = await clerkClient();
   const already = await findMobileAccount(phone);
-  if (already) {
+  // Kept when the row was left behind by the Clerk instance move: it gets the
+  // new Clerk user, so the membership, role and history carry over.
+  const movedRowId = already && (await isMovedClerkAccount(client.users, already)) ? already.id : null;
+  if (already && !movedRowId) {
     await completeMobileRegistration(phone);
     return Response.json(
       { error: "taken", message: "That mobile number already has an account. Sign in instead." },
@@ -72,7 +78,6 @@ export async function POST(request: Request) {
     );
   }
 
-  const client = await clerkClient();
   let clerkId: string;
   try {
     const created = await client.users.createUser({
@@ -101,6 +106,7 @@ export async function POST(request: Request) {
   }
 
   await completeMobileRegistration(phone);
+  if (movedRowId) await db.user.update({ where: { id: movedRowId }, data: { clerkId } });
   await ensureMobileUser({ clerkId, phone10: phone, firstName: claimed.firstName });
   const ticket = await client.signInTokens.createSignInToken({ userId: clerkId, expiresInSeconds: 120 });
 
@@ -110,7 +116,7 @@ export async function POST(request: Request) {
     targetType: "user",
     targetId: clerkId,
     context,
-    metadata: { source: "mobile_register", phoneLast4: phone.slice(-4) },
+    metadata: { source: movedRowId ? "mobile_register_moved" : "mobile_register", phoneLast4: phone.slice(-4) },
   });
 
   return Response.json({ ok: true, ticket: ticket.token });
