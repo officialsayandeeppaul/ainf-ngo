@@ -379,8 +379,11 @@ html:has(.cl-modalBackdrop) body {
   box-sizing: border-box !important;
 }
 
+/* Clerk sizes this box to min(44rem, 100% - 3rem) for the profile modal;
+   let it wrap the card instead so the card's own cap below is the only one. */
 .cl-modalContent {
   margin: 0 !important;
+  height: auto !important;
   max-height: 100% !important;
 }
 
