@@ -1181,22 +1181,37 @@ form:has(select[name="Location"]) button[type="submit"]{
   border-color:#c3dece;
 }
 /* Account details on any public form while signed in (contact, volunteer,
-   donate-now, project pay forms): same look as the donate window's locked fields. */
+   donate-now, cause pages): the whole field box takes the locked tint, as in
+   the donate window. On Framer forms the visible box is the wrapper (its
+   border is the ::after overlay), so the wrapper is tinted and the input
+   inside stays clear; a tinted input alone showed as a strip. */
 input[data-ainf-locked]{
-  background:#f4faf6 !important;
   color:#2d5e3e !important;
   -webkit-text-fill-color:#2d5e3e;
-  border-color:#c3dece !important;
   cursor:default;
 }
 input[data-ainf-locked]:focus{
   outline:none;
   box-shadow:none;
+}
+.framer-form-input-wrapper:has(> input[data-ainf-locked]){
+  background-color:#f4faf6 !important;
+  cursor:default;
+}
+.framer-form-input-wrapper:has(> input[data-ainf-locked])::after{
   border-color:#c3dece !important;
 }
-.ainf-phone:has(> input[data-ainf-locked]){
-  background:#f4faf6;
-  border-color:#c3dece;
+.framer-form-input-wrapper > input[data-ainf-locked]{
+  background:transparent !important;
+}
+/* Fields outside Framer wrappers (the donate window) carry their own box. */
+:not(.framer-form-input-wrapper) > input[data-ainf-locked]{
+  background:#f4faf6 !important;
+  border-color:#c3dece !important;
+}
+.ainf-phone:has(> input[data-ainf-locked])::before{
+  background:transparent;
+  border-right-color:#c3dece;
 }
 /* Inline field-level errors */
 .ainf-gift-field-error{
