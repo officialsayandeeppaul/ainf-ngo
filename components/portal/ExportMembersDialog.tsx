@@ -1,7 +1,7 @@
 "use client";
 
-import { useEffect, useId, useState } from "react";
-import { createPortal } from "react-dom";
+import { useId, useState } from "react";
+import { ModalFrame } from "./ModalFrame";
 import {
   DEFAULT_EXPORT_COLUMN_KEYS,
   EXPORT_COLUMNS,
@@ -19,7 +19,6 @@ export function ExportMembersDialog({
   initialStatus?: string;
 }) {
   const titleId = useId();
-  const [mounted, setMounted] = useState(false);
   const [open, setOpen] = useState(false);
   const [format, setFormat] = useState<"xlsx" | "csv">("xlsx");
   const [designation, setDesignation] = useState("ALL");
@@ -31,23 +30,6 @@ export function ExportMembersDialog({
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const [notice, setNotice] = useState<string | null>(null);
-
-  useEffect(() => {
-    setMounted(true);
-  }, []);
-
-  useEffect(() => {
-    if (!open) return;
-    document.documentElement.classList.add("pt-modal-open");
-    function onKey(e: KeyboardEvent) {
-      if (e.key === "Escape" && !busy) setOpen(false);
-    }
-    document.addEventListener("keydown", onKey);
-    return () => {
-      document.documentElement.classList.remove("pt-modal-open");
-      document.removeEventListener("keydown", onKey);
-    };
-  }, [open, busy]);
 
   function openModal() {
     setQ(initialQuery);
@@ -126,199 +108,178 @@ export function ExportMembersDialog({
         Export sheet
       </button>
 
-      {mounted && open
-        ? createPortal(
-            <div className="pt-modal is-open" role="presentation">
-              <button
-                type="button"
-                className="pt-modal__backdrop"
-                aria-label="Close export dialog"
-                tabIndex={-1}
-                onClick={() => {
-                  if (!busy) setOpen(false);
-                }}
-              />
-              <div
-                className="pt-modal__panel pt-modal__panel--wide"
-                role="dialog"
-                aria-modal="true"
-                aria-labelledby={titleId}
-              >
-                <div style={{ display: "flex", justifyContent: "space-between", alignItems: "flex-start", gap: 12, marginBottom: 6 }}>
-                  <div>
-                    <h2 className="pt-modal__title" id={titleId} style={{ marginBottom: 2 }}>
-                      Export member sheet
-                    </h2>
-                    <p className="pt-modal__body" style={{ marginBottom: 0, fontSize: 12.5 }}>
-                      Download a formatted Excel workbook (.xlsx) or CSV with custom filters and selected fields.
-                    </p>
-                  </div>
+      <ModalFrame open={open} onClose={() => setOpen(false)} closeDisabled={busy} labelledBy={titleId} closeLabel="Close export dialog" wide>
+        <div style={{ display: "flex", justifyContent: "space-between", alignItems: "flex-start", gap: 12, marginBottom: 6 }}>
+          <div>
+            <h2 className="pt-modal__title" id={titleId} style={{ marginBottom: 2 }}>
+              Export member sheet
+            </h2>
+            <p className="pt-modal__body" style={{ marginBottom: 0, fontSize: 12.5 }}>
+              Download a formatted Excel workbook (.xlsx) or CSV with custom filters and selected fields.
+            </p>
+          </div>
+          <button
+            type="button"
+            className="pt-btn pt-btn--ghost pt-btn--sm"
+            disabled={busy}
+            onClick={() => setOpen(false)}
+          >
+            Close
+          </button>
+        </div>
+
+        <div style={{ display: "grid", gap: 7 }}>
+          <div className="pt-create-group">
+            <div className="pt-create-group__title">1 · File Format &amp; Filters</div>
+            <div className="pt-form-grid-3">
+              <label className="pt-label">
+                Export Format
+                <select
+                  className="pt-select"
+                  value={format}
+                  onChange={(e) => setFormat(e.target.value === "csv" ? "csv" : "xlsx")}
+                >
+                  <option value="xlsx">Formatted Excel (.xlsx)</option>
+                  <option value="csv">CSV / Google Sheets (.csv)</option>
+                </select>
+              </label>
+              <label className="pt-label">
+                Designation
+                <select
+                  className="pt-select"
+                  value={designation}
+                  onChange={(e) => setDesignation(e.target.value)}
+                >
+                  <option value="ALL">All designations</option>
+                  <option value="MEMBER">MEMBER</option>
+                  <option value="OBSERVER">OBSERVER</option>
+                  <option value="HEAD OBSERVER">HEAD OBSERVER</option>
+                  <option value="SECRETARY">SECRETARY</option>
+                </select>
+              </label>
+              <label className="pt-label">
+                Verification
+                <select
+                  className="pt-select"
+                  value={verified}
+                  onChange={(e) =>
+                    setVerified(e.target.value as "ALL" | "VERIFIED_ONLY" | "UNVERIFIED_ONLY")
+                  }
+                >
+                  <option value="ALL">All verification states</option>
+                  <option value="VERIFIED_ONLY">Verified only</option>
+                  <option value="UNVERIFIED_ONLY">Unverified only</option>
+                </select>
+              </label>
+              <label className="pt-label">
+                Status
+                <select className="pt-select" value={status} onChange={(e) => setStatus(e.target.value)}>
+                  <option value="ALL">All statuses</option>
+                  <option value="ACTIVE">Active only</option>
+                  <option value="SUSPENDED">Suspended only</option>
+                  <option value="BANNED">Banned only</option>
+                </select>
+              </label>
+              <label className="pt-label">
+                Role
+                <select className="pt-select" value={role} onChange={(e) => setRole(e.target.value)}>
+                  <option value="ALL">All roles</option>
+                  <option value="VERIFIED_USER">Verified member</option>
+                  <option value="USER">Standard member</option>
+                  <option value="SUPER_ADMIN">Super admin</option>
+                </select>
+              </label>
+              <label className="pt-label">
+                Search filter (optional)
+                <input
+                  maxLength={120}
+                  className="pt-input"
+                  placeholder="Name, state, Regd. No., phone..."
+                  value={q}
+                  onChange={(e) => setQ(e.target.value)}
+                />
+              </label>
+            </div>
+          </div>
+
+          <div className="pt-create-group">
+            <div
+              style={{
+                display: "flex",
+                flexWrap: "wrap",
+                justifyContent: "space-between",
+                alignItems: "center",
+                gap: 8,
+                marginBottom: 8,
+              }}
+            >
+              <div className="pt-create-group__title" style={{ margin: 0 }}>
+                2 · Choose Columns ({selectedCols.length} of {EXPORT_COLUMNS.length} selected)
+              </div>
+              <div style={{ display: "flex", flexWrap: "wrap", gap: 6 }}>
+                {EXPORT_PRESETS.map((preset) => (
                   <button
+                    key={preset.id}
                     type="button"
                     className="pt-btn pt-btn--ghost pt-btn--sm"
-                    disabled={busy}
-                    onClick={() => setOpen(false)}
+                    onClick={() => setSelectedCols([...preset.keys])}
                   >
-                    Close
+                    {preset.label}
                   </button>
-                </div>
-
-                <div style={{ display: "grid", gap: 7 }}>
-                  <div className="pt-create-group">
-                    <div className="pt-create-group__title">1 · File Format &amp; Filters</div>
-                    <div className="pt-form-grid-3">
-                      <label className="pt-label">
-                        Export Format
-                        <select
-                          className="pt-select"
-                          value={format}
-                          onChange={(e) => setFormat(e.target.value === "csv" ? "csv" : "xlsx")}
-                        >
-                          <option value="xlsx">Formatted Excel (.xlsx)</option>
-                          <option value="csv">CSV / Google Sheets (.csv)</option>
-                        </select>
-                      </label>
-                      <label className="pt-label">
-                        Designation
-                        <select
-                          className="pt-select"
-                          value={designation}
-                          onChange={(e) => setDesignation(e.target.value)}
-                        >
-                          <option value="ALL">All designations</option>
-                          <option value="MEMBER">MEMBER</option>
-                          <option value="OBSERVER">OBSERVER</option>
-                          <option value="HEAD OBSERVER">HEAD OBSERVER</option>
-                          <option value="SECRETARY">SECRETARY</option>
-                        </select>
-                      </label>
-                      <label className="pt-label">
-                        Verification
-                        <select
-                          className="pt-select"
-                          value={verified}
-                          onChange={(e) =>
-                            setVerified(e.target.value as "ALL" | "VERIFIED_ONLY" | "UNVERIFIED_ONLY")
-                          }
-                        >
-                          <option value="ALL">All verification states</option>
-                          <option value="VERIFIED_ONLY">Verified only</option>
-                          <option value="UNVERIFIED_ONLY">Unverified only</option>
-                        </select>
-                      </label>
-                      <label className="pt-label">
-                        Status
-                        <select className="pt-select" value={status} onChange={(e) => setStatus(e.target.value)}>
-                          <option value="ALL">All statuses</option>
-                          <option value="ACTIVE">Active only</option>
-                          <option value="SUSPENDED">Suspended only</option>
-                          <option value="BANNED">Banned only</option>
-                        </select>
-                      </label>
-                      <label className="pt-label">
-                        Role
-                        <select className="pt-select" value={role} onChange={(e) => setRole(e.target.value)}>
-                          <option value="ALL">All roles</option>
-                          <option value="VERIFIED_USER">Verified member</option>
-                          <option value="USER">Standard member</option>
-                          <option value="SUPER_ADMIN">Super admin</option>
-                        </select>
-                      </label>
-                      <label className="pt-label">
-                        Search filter (optional)
-                        <input
-                          maxLength={120}
-                          className="pt-input"
-                          placeholder="Name, state, Regd. No., phone..."
-                          value={q}
-                          onChange={(e) => setQ(e.target.value)}
-                        />
-                      </label>
-                    </div>
-                  </div>
-
-                  <div className="pt-create-group">
-                    <div
-                      style={{
-                        display: "flex",
-                        flexWrap: "wrap",
-                        justifyContent: "space-between",
-                        alignItems: "center",
-                        gap: 8,
-                        marginBottom: 8,
-                      }}
-                    >
-                      <div className="pt-create-group__title" style={{ margin: 0 }}>
-                        2 · Choose Columns ({selectedCols.length} of {EXPORT_COLUMNS.length} selected)
-                      </div>
-                      <div style={{ display: "flex", flexWrap: "wrap", gap: 6 }}>
-                        {EXPORT_PRESETS.map((preset) => (
-                          <button
-                            key={preset.id}
-                            type="button"
-                            className="pt-btn pt-btn--ghost pt-btn--sm"
-                            onClick={() => setSelectedCols([...preset.keys])}
-                          >
-                            {preset.label}
-                          </button>
-                        ))}
-                        <button
-                          type="button"
-                          className="pt-btn pt-btn--ghost pt-btn--sm"
-                          onClick={() => setSelectedCols([])}
-                        >
-                          Clear
-                        </button>
-                      </div>
-                    </div>
-                    <div className="pt-export-cols-grid">
-                      {EXPORT_COLUMNS.map((col) => {
-                        const checked = selectedCols.includes(col.key);
-                        return (
-                          <label
-                            key={col.key}
-                            className={`pt-check-pill${checked ? " is-checked" : ""}`}
-                            title={col.description}
-                          >
-                            <input
-                              type="checkbox"
-                              checked={checked}
-                              onChange={() => toggleCol(col.key)}
-                            />
-                            <span>{col.label}</span>
-                          </label>
-                        );
-                      })}
-                    </div>
-                  </div>
-
-                  {error ? <p className="pt-alert pt-alert--error" style={{ margin: 0 }}>{error}</p> : null}
-                  {notice ? <p className="pt-alert pt-alert--success" style={{ margin: 0 }}>{notice}</p> : null}
-
-                  <div className="pt-modal__actions" style={{ marginTop: 2, paddingTop: 8, borderTop: "1px solid var(--border)" }}>
-                    <button
-                      type="button"
-                      className="pt-btn pt-btn--ghost"
-                      disabled={busy}
-                      onClick={() => setOpen(false)}
-                    >
-                      Close
-                    </button>
-                    <button
-                      type="button"
-                      className="pt-btn pt-btn--primary"
-                      disabled={busy}
-                      onClick={() => void downloadExport()}
-                    >
-                      {busy ? "Preparing export…" : `Download ${format.toUpperCase()}`}
-                    </button>
-                  </div>
-                </div>
+                ))}
+                <button
+                  type="button"
+                  className="pt-btn pt-btn--ghost pt-btn--sm"
+                  onClick={() => setSelectedCols([])}
+                >
+                  Clear
+                </button>
               </div>
-            </div>,
-            document.body
-          )
-        : null}
+            </div>
+            <div className="pt-export-cols-grid">
+              {EXPORT_COLUMNS.map((col) => {
+                const checked = selectedCols.includes(col.key);
+                return (
+                  <label
+                    key={col.key}
+                    className={`pt-check-pill${checked ? " is-checked" : ""}`}
+                    title={col.description}
+                  >
+                    <input
+                      type="checkbox"
+                      checked={checked}
+                      onChange={() => toggleCol(col.key)}
+                    />
+                    <span>{col.label}</span>
+                  </label>
+                );
+              })}
+            </div>
+          </div>
+
+          {error ? <p className="pt-alert pt-alert--error" style={{ margin: 0 }}>{error}</p> : null}
+          {notice ? <p className="pt-alert pt-alert--success" style={{ margin: 0 }}>{notice}</p> : null}
+
+          <div className="pt-modal__actions" style={{ marginTop: 2, paddingTop: 8, borderTop: "1px solid var(--border)" }}>
+            <button
+              type="button"
+              className="pt-btn pt-btn--ghost"
+              disabled={busy}
+              onClick={() => setOpen(false)}
+            >
+              Close
+            </button>
+            <button
+              type="button"
+              className="pt-btn pt-btn--primary"
+              disabled={busy}
+              onClick={() => void downloadExport()}
+            >
+              {busy ? "Preparing export…" : `Download ${format.toUpperCase()}`}
+            </button>
+          </div>
+        </div>
+      </ModalFrame>
     </>
   );
 }

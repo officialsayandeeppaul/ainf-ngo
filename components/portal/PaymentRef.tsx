@@ -1,7 +1,8 @@
 "use client";
 
-import { useCallback, useEffect, useId, useState } from "react";
+import { useCallback, useId, useState } from "react";
 import { createPortal } from "react-dom";
+import { useModalBehaviour, useModalPresence } from "./ModalFrame";
 import { shortId } from "@/lib/audit-display";
 import { formatInr } from "@/lib/membership";
 import { CopyId } from "./CopyId";
@@ -67,37 +68,16 @@ export function PaymentRef({
   orderId?: string | null;
 }) {
   const titleId = useId();
-  const [mounted, setMounted] = useState(false);
   const [open, setOpen] = useState(false);
-  const [visible, setVisible] = useState(false);
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const [detail, setDetail] = useState<PaymentDetail | null>(null);
   const [copiedAll, setCopiedAll] = useState(false);
 
-  useEffect(() => {
-    setMounted(true);
-  }, []);
-
-  useEffect(() => {
-    if (!open) {
-      setVisible(false);
-      return;
-    }
-    const frame = window.requestAnimationFrame(() => setVisible(true));
-    const onKey = (event: KeyboardEvent) => {
-      if (event.key === "Escape") setOpen(false);
-    };
-    document.addEventListener("keydown", onKey);
-    document.documentElement.classList.add("pt-modal-open");
-    return () => {
-      window.cancelAnimationFrame(frame);
-      document.removeEventListener("keydown", onKey);
-      document.documentElement.classList.remove("pt-modal-open");
-    };
-  }, [open]);
-
   const close = useCallback(() => setOpen(false), []);
+  // Slides in and back out (the drawer used to vanish on close), with the shared scroll lock.
+  const { mounted, present, visible } = useModalPresence(open);
+  useModalBehaviour({ open, present, onClose: close });
 
   const load = useCallback(async () => {
     if (!paymentId) return;
@@ -147,7 +127,7 @@ export function PaymentRef({
     detail?.dashboardUrl ?? `https://dashboard.razorpay.com/app/payments/${encodeURIComponent(paymentId)}`;
 
   const drawer =
-    mounted && open
+    mounted && present
       ? createPortal(
           <div className={`pt-sheet${visible ? " is-open" : ""}`} role="presentation">
             <button

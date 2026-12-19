@@ -47,6 +47,12 @@
 
   --font: "Onest", "Inter", -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
   --font-mono: "SFMono-Regular", ui-monospace, "JetBrains Mono", Menlo, monospace;
+
+  /* One motion language for the portal: windows and drawers enter and leave on
+     the same curve and time (ModalFrame.tsx waits MODAL_EXIT_MS = 260ms). */
+  --motion-fast: 0.15s;
+  --motion-overlay: 0.24s;
+  --ease-out: cubic-bezier(0.22, 1, 0.36, 1);
 }
 
 * {
@@ -1642,25 +1648,15 @@ body.ainf-portal b {
   color: var(--ink);
 }
 
-.pt-btn--pop:hover {
-  transform: translateY(-1px);
-}
-
-.pt-btn--pop:active {
-  transform: translateY(1px) scale(0.98);
-  box-shadow: none;
-}
-
-.pt-btn--pop:disabled:hover,
-.pt-btn--pop[aria-disabled="true"]:hover {
-  transform: none;
-  box-shadow: none;
+/* Every button answers a press the same way (pt-btn--pop used to be the only
+   one that moved, so some buttons reacted and their neighbours did not). */
+.pt-btn:active:not(:disabled):not([aria-disabled="true"]) {
+  transform: scale(0.97);
 }
 
 @media (prefers-reduced-motion: reduce) {
   .pt-btn,
-  .pt-btn--pop:hover,
-  .pt-btn--pop:active,
+  .pt-btn:active:not(:disabled):not([aria-disabled="true"]),
   .pt-segment__btn,
   .pt-segment__btn:active:not(:disabled) {
     transition: none;
@@ -1674,7 +1670,8 @@ body.ainf-portal b {
 }
 
 .pt-btn--danger:hover {
-  opacity: 0.88;
+  background: #a93226;
+  box-shadow: 0 4px 12px rgba(192, 57, 43, 0.24);
 }
 
 .pt-btn--danger-soft {
@@ -2671,11 +2668,11 @@ textarea.pt-input,
   padding: 0;
   margin: 0;
   background: rgba(20, 30, 25, 0.28);
-  backdrop-filter: blur(8px);
-  -webkit-backdrop-filter: blur(8px);
+  backdrop-filter: blur(10px);
+  -webkit-backdrop-filter: blur(10px);
   cursor: pointer;
   opacity: 0;
-  transition: opacity 0.2s ease;
+  transition: opacity var(--motion-overlay) var(--ease-out);
 }
 
 .pt-sheet.is-open .pt-sheet__backdrop {
@@ -2694,7 +2691,7 @@ textarea.pt-input,
   border-left: 1px solid var(--border);
   box-shadow: -16px 0 48px rgba(20, 30, 25, 0.14);
   transform: translateX(104%);
-  transition: transform 0.22s ease;
+  transition: transform var(--motion-overlay) var(--ease-out);
 }
 
 .pt-sheet.is-open .pt-sheet__panel {
@@ -3763,7 +3760,7 @@ html.pt-modal-open {
   -webkit-backdrop-filter: blur(10px);
   cursor: pointer;
   opacity: 0;
-  transition: opacity 0.2s ease;
+  transition: opacity var(--motion-overlay) var(--ease-out);
 }
 
 .pt-modal.is-open .pt-modal__backdrop {
@@ -3780,7 +3777,11 @@ html.pt-modal-open {
   padding: 22px 22px 18px;
   opacity: 0;
   transform: translateY(10px) scale(0.98);
-  transition: opacity 0.2s ease, transform 0.2s ease;
+  transition: opacity var(--motion-overlay) var(--ease-out), transform var(--motion-overlay) var(--ease-out);
+}
+
+.pt-modal__panel:focus {
+  outline: none;
 }
 
 .pt-modal__panel--wide {
@@ -4290,13 +4291,6 @@ html.pt-modal-open {
 .pt-crm-name {
   font-size: 13.5px;
   color: var(--ink);
-}
-
-.pt-crm-open {
-  display: flex;
-  flex-direction: column;
-  gap: 6px;
-  align-items: flex-end;
 }
 
 .pt-table--crm {
@@ -6080,6 +6074,27 @@ a.pt-segment__btn {
   border-top: 1px solid var(--border);
 }
 
+/* One spacing rhythm in admin footers: 8px between buttons on a row, 10px between rows. */
+.pt-card__foot--stack .pt-btn-row,
+.pt-card__foot--stack .pt-row-actions__main {
+  gap: 8px;
+}
+.pt-card__foot--stack > * {
+  max-width: 100%;
+}
+
+/* A button with its own status line or error under it. */
+.pt-action-group {
+  display: inline-flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 6px;
+  max-width: 100%;
+}
+.pt-action-group > .pt-alert {
+  margin: 0;
+}
+
 .pt-grant .pt-label {
   display: block;
 }
@@ -6491,12 +6506,6 @@ a.pt-segment__btn {
 .pt-table--users .pt-ut-joined { width: 9%; font-size: 12.5px; color: var(--ink-faint); }
 .pt-table--users .pt-ut-actions { width: 20%; text-align: right; }
 
-.pt-table--users .pt-ut-actions > .pt-btn-row {
-  flex-direction: column;
-  align-items: flex-end;
-  gap: 6px;
-}
-
 .pt-row-actions {
   display: flex;
   flex-direction: column;
@@ -6529,10 +6538,49 @@ a.pt-segment__btn {
   color: var(--danger);
   text-align: right;
 }
-/* In the table the role menu and the button stack, so neither spills into Joined. */
-.pt-table--users .pt-row-actions__main {
-  flex-direction: column;
-  align-items: flex-end;
+/* ---- Row actions in admin tables (Users, CRM) ---------------------------
+   One column where every control (WhatsApp, Lifecycle, role menu, Suspend)
+   is as wide as the widest, so the edges line up and nothing spills into the
+   next column. The card layouts below turn it back into one row. */
+.pt-table--users .pt-ut-actions > .pt-btn-row,
+.pt-crm-open {
+  display: inline-grid;
+  grid-template-columns: minmax(0, 1fr);
+  justify-items: stretch;
+  align-items: center;
+  gap: 6px;
+  width: max-content;
+  /* Same column width on every row, whatever the labels say. */
+  min-width: min(152px, 100%);
+  max-width: 100%;
+  vertical-align: top;
+  text-align: center;
+}
+.pt-table--users .pt-ut-actions .pt-row-actions,
+.pt-crm-open .pt-row-actions {
+  align-items: stretch;
+}
+.pt-table--users .pt-ut-actions .pt-row-actions__main,
+.pt-crm-open .pt-row-actions__main {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: 6px;
+}
+.pt-table--users .pt-ut-actions .pt-btn,
+.pt-table--users .pt-ut-actions .pt-menu--sm,
+.pt-table--users .pt-ut-actions .pt-menu--sm .pt-menu__trigger,
+.pt-crm-open .pt-btn,
+.pt-crm-open .pt-menu--sm,
+.pt-crm-open .pt-menu--sm .pt-menu__trigger {
+  width: 100%;
+  min-width: 0;
+}
+.pt-table--users .pt-ut-actions .pt-told,
+.pt-crm-open .pt-told,
+.pt-table--users .pt-ut-actions .pt-row-actions__error,
+.pt-crm-open .pt-row-actions__error {
+  max-width: none;
+  text-align: center;
 }
 
 @container (max-width: 1099px) {
@@ -6561,7 +6609,8 @@ a.pt-segment__btn {
     padding: 0 !important;
     border: 0 !important;
   }
-  .pt-table--users .pt-ut-user { order: 1; flex: 1 1 calc(100% - 330px); min-width: 0; align-self: flex-start; }
+  /* Name and actions share the first line when both fit; otherwise the actions wrap under, right-aligned. */
+  .pt-table--users .pt-ut-user { order: 1; flex: 1 1 200px; min-width: 0; align-self: flex-start; }
   .pt-table--users .pt-ut-actions { order: 2; flex: 0 1 auto; margin-left: auto; align-self: flex-start; }
   /* Line break after name + actions, so the badges always start a new row. */
   .pt-table--users tr::after {
@@ -6578,19 +6627,46 @@ a.pt-segment__btn {
   .pt-table--users .pt-ut-joined::before { content: "Joined "; }
   .pt-table--users .pt-ut-verify { order: 8; flex: 1 1 100%; }
   .pt-table--users .pt-ut-status .pt-status-until { display: inline; margin: 0 0 0 6px; }
-  .pt-table--users .pt-row-actions__main { flex-direction: row; }
+  /* Cards: the actions sit on one row beside the name, right edge flush. */
+  .pt-table--users .pt-ut-actions > .pt-btn-row,
+  .pt-table--users .pt-ut-actions .pt-row-actions__main {
+    display: flex;
+    flex-direction: row;
+    flex-wrap: wrap;
+    justify-content: flex-end;
+    /* Top-aligned, so a "Not told yet" line under the role menu does not push WhatsApp down. */
+    align-items: flex-start;
+    width: auto;
+    min-width: 0;
+  }
+  .pt-table--users .pt-ut-actions .pt-row-actions {
+    align-items: flex-end;
+  }
+  .pt-table--users .pt-ut-actions .pt-btn,
+  .pt-table--users .pt-ut-actions .pt-menu--sm {
+    width: auto;
+  }
+  .pt-table--users .pt-ut-actions .pt-menu--sm .pt-menu__trigger {
+    width: auto;
+    min-width: 118px;
+  }
+  .pt-table--users .pt-ut-actions .pt-told,
+  .pt-table--users .pt-ut-actions .pt-row-actions__error {
+    text-align: right;
+  }
 }
 
 @container (max-width: 560px) {
   .pt-table--users .pt-ut-user { flex-basis: 100%; }
   .pt-table--users .pt-ut-actions { order: 9; flex: 1 1 100%; margin-left: 0; text-align: left; }
   .pt-table--users .pt-ut-actions > .pt-btn-row,
-  .pt-table--users .pt-row-actions,
-  .pt-table--users .pt-row-actions__main {
+  .pt-table--users .pt-ut-actions .pt-row-actions,
+  .pt-table--users .pt-ut-actions .pt-row-actions__main {
     align-items: flex-start;
     justify-content: flex-start;
   }
-  .pt-table--users .pt-row-actions__error { text-align: left; }
+  .pt-table--users .pt-ut-actions .pt-told,
+  .pt-table--users .pt-ut-actions .pt-row-actions__error { text-align: left; }
 }
 
 /* "Told by WhatsApp" / "Not told yet · Tell member" under the row actions. */

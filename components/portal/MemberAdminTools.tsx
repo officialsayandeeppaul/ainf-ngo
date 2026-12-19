@@ -385,7 +385,7 @@ export function ResetTempPasswordButton({
   }
 
   return (
-    <div style={{ display: "inline-flex", flexDirection: "column", gap: 6 }}>
+    <div className="pt-action-group">
       <div className="pt-btn-row">
         <button
           type="button"
@@ -511,7 +511,7 @@ export function FeatureOnTeamButton({
   }
 
   return (
-    <div style={{ display: "inline-flex", flexDirection: "column", gap: 6 }}>
+    <div className="pt-action-group">
       <button
         type="button"
         className={compact ? "pt-btn pt-btn--sm pt-btn--secondary" : "pt-btn pt-btn--secondary"}

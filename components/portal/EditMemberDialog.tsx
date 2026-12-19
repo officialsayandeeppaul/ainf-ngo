@@ -1,8 +1,8 @@
 "use client";
 
 import { useRouter } from "next/navigation";
-import { useEffect, useId, useState, useTransition, type FormEvent } from "react";
-import { createPortal } from "react-dom";
+import { useId, useState, useTransition, type FormEvent } from "react";
+import { ModalFrame } from "./ModalFrame";
 
 const DESIGNATION_OPTIONS = ["MEMBER", "OBSERVER", "HEAD OBSERVER", "SECRETARY"] as const;
 
@@ -39,7 +39,6 @@ export function EditMemberDialog({
 }) {
   const router = useRouter();
   const titleId = useId();
-  const [mounted, setMounted] = useState(false);
   const [open, setOpen] = useState(false);
   const [busy, setBusy] = useState(false);
   const [pending, startTransition] = useTransition();
@@ -59,23 +58,6 @@ export function EditMemberDialog({
   const [validFrom, setValidFrom] = useState(member.validFrom);
   const [validUpto, setValidUpto] = useState(member.validUpto);
   const [featuredOnTeam, setFeaturedOnTeam] = useState(member.featuredOnTeam);
-
-  useEffect(() => {
-    setMounted(true);
-  }, []);
-
-  useEffect(() => {
-    if (!open) return;
-    document.documentElement.classList.add("pt-modal-open");
-    function onKey(e: KeyboardEvent) {
-      if (e.key === "Escape" && !busy) setOpen(false);
-    }
-    document.addEventListener("keydown", onKey);
-    return () => {
-      document.documentElement.classList.remove("pt-modal-open");
-      document.removeEventListener("keydown", onKey);
-    };
-  }, [open, busy]);
 
   function openModal() {
     setFirstName(member.firstName);
@@ -152,230 +134,209 @@ export function EditMemberDialog({
         Edit details
       </button>
 
-      {mounted && open
-        ? createPortal(
-            <div className="pt-modal is-open" role="presentation">
-              <button
-                type="button"
-                className="pt-modal__backdrop"
-                aria-label="Close edit dialog"
-                tabIndex={-1}
-                onClick={() => {
-                  if (!busy) setOpen(false);
-                }}
+      <ModalFrame open={open} onClose={() => setOpen(false)} closeDisabled={busy} labelledBy={titleId} closeLabel="Close edit dialog" wide>
+        <div style={{ display: "flex", justifyContent: "space-between", alignItems: "flex-start", gap: 12, marginBottom: 6 }}>
+          <div>
+            <h2 className="pt-modal__title" id={titleId} style={{ marginBottom: 2 }}>
+              Edit member details
+            </h2>
+            <p className="pt-modal__body" style={{ marginBottom: 0, fontSize: 12.5 }}>
+              Update profile details, fill missing sheet phone/Aadhaar numbers, adjust designation, or change ID dates.
+            </p>
+          </div>
+          <button
+            type="button"
+            className="pt-btn pt-btn--ghost pt-btn--sm"
+            disabled={busy}
+            onClick={() => setOpen(false)}
+          >
+            Close
+          </button>
+        </div>
+
+        <form noValidate onSubmit={onSubmit} style={{ display: "grid", gap: 7 }}>
+          <div className="pt-create-group">
+            <div className="pt-create-group__title">1 · Identity &amp; Contact Details</div>
+            <div className="pt-form-grid-3">
+              <label className="pt-label">
+                Full Name *
+                <input
+                  required
+                  maxLength={80}
+                  className="pt-input"
+                  value={firstName}
+                  onChange={(e) => setFirstName(e.target.value)}
+                />
+              </label>
+              <label className="pt-label">
+                Designation *
+                <select
+                  className="pt-select"
+                  value={DESIGNATION_OPTIONS.includes(designation as (typeof DESIGNATION_OPTIONS)[number]) ? designation : "MEMBER"}
+                  onChange={(e) => setDesignation(e.target.value)}
+                >
+                  {DESIGNATION_OPTIONS.map((opt) => (
+                    <option key={opt} value={opt}>
+                      {opt}
+                    </option>
+                  ))}
+                </select>
+              </label>
+              <label className="pt-label">
+                Area / State
+                <input
+                  maxLength={120}
+                  className="pt-input"
+                  placeholder="e.g. JHARKHAND"
+                  value={address}
+                  onChange={(e) => setAddress(e.target.value)}
+                />
+              </label>
+              <label className="pt-label">
+                Mobile Number (10 digits)
+                <input
+                  maxLength={16}
+                  className="pt-input"
+                  inputMode="tel"
+                  placeholder="Add 10-digit mobile"
+                  value={phone}
+                  onChange={(e) => setPhone(e.target.value)}
+                />
+              </label>
+              <label className="pt-label">
+                Aadhaar ID (12 digits)
+                <input
+                  maxLength={20}
+                  className="pt-input"
+                  inputMode="numeric"
+                  disabled={clearAadhaar}
+                  placeholder={
+                    member.aadhaarLast4
+                      ? `•••• ${member.aadhaarLast4} saved (enter to update)`
+                      : "Add 12-digit Aadhaar ID"
+                  }
+                  value={aadhaar}
+                  onChange={(e) => setAadhaar(e.target.value)}
+                />
+              </label>
+              <label className="pt-label">
+                Father&apos;s / Guardian&apos;s Name
+                <input
+                  maxLength={80}
+                  className="pt-input"
+                  placeholder="Father's name"
+                  value={fatherName}
+                  onChange={(e) => setFatherName(e.target.value)}
+                />
+              </label>
+            </div>
+          </div>
+
+          <div className="pt-create-group">
+            <div className="pt-create-group__title">2 · Registry, Card Number &amp; Validity Dates</div>
+            <div className="pt-form-grid-3">
+              <label className="pt-label">
+                Email
+                <input
+                  maxLength={160}
+                  type="email"
+                  className="pt-input"
+                  value={email}
+                  onChange={(e) => setEmail(e.target.value)}
+                />
+              </label>
+              <label className="pt-label">
+                Application No.
+                <input
+                  maxLength={32}
+                  className="pt-input"
+                  placeholder="e.g. 811538"
+                  value={applicationNo}
+                  onChange={(e) => setApplicationNo(e.target.value)}
+                />
+              </label>
+              <label className="pt-label">
+                Registration No. (ID Card)
+                <input
+                  maxLength={24}
+                  className="pt-input"
+                  placeholder="e.g. AINF009586"
+                  value={regNo}
+                  onChange={(e) => setRegNo(e.target.value)}
+                />
+              </label>
+              <label className="pt-label">
+                Last Name (optional)
+                <input
+                  maxLength={60}
+                  className="pt-input"
+                  placeholder="Optional"
+                  value={lastName}
+                  onChange={(e) => setLastName(e.target.value)}
+                />
+              </label>
+              <label className="pt-label">
+                Valid from
+                <input
+                  type="date"
+                  className="pt-input"
+                  value={validFrom}
+                  onChange={(e) => setValidFrom(e.target.value)}
+                />
+              </label>
+              <label className="pt-label">
+                Valid until
+                <input
+                  type="date"
+                  className="pt-input"
+                  value={validUpto}
+                  onChange={(e) => setValidUpto(e.target.value)}
+                />
+              </label>
+            </div>
+          </div>
+
+          <div className="pt-create-toggles">
+            <label className={`pt-check-pill${featuredOnTeam ? " is-checked" : ""}`}>
+              <input
+                type="checkbox"
+                checked={featuredOnTeam}
+                onChange={(e) => setFeaturedOnTeam(e.target.checked)}
               />
-              <div
-                className="pt-modal__panel pt-modal__panel--wide"
-                role="dialog"
-                aria-modal="true"
-                aria-labelledby={titleId}
-              >
-                <div style={{ display: "flex", justifyContent: "space-between", alignItems: "flex-start", gap: 12, marginBottom: 6 }}>
-                  <div>
-                    <h2 className="pt-modal__title" id={titleId} style={{ marginBottom: 2 }}>
-                      Edit member details
-                    </h2>
-                    <p className="pt-modal__body" style={{ marginBottom: 0, fontSize: 12.5 }}>
-                      Update profile details, fill missing sheet phone/Aadhaar numbers, adjust designation, or change ID dates.
-                    </p>
-                  </div>
-                  <button
-                    type="button"
-                    className="pt-btn pt-btn--ghost pt-btn--sm"
-                    disabled={busy}
-                    onClick={() => setOpen(false)}
-                  >
-                    Close
-                  </button>
-                </div>
+              <span>Show on &ldquo;Meet the AINF Team&rdquo;</span>
+            </label>
+            {member.aadhaarLast4 ? (
+              <label className={`pt-check-pill${clearAadhaar ? " is-checked" : ""}`}>
+                <input
+                  type="checkbox"
+                  checked={clearAadhaar}
+                  onChange={(e) => {
+                    setClearAadhaar(e.target.checked);
+                    if (e.target.checked) setAadhaar("");
+                  }}
+                />
+                <span>Remove existing Aadhaar ID (•••• {member.aadhaarLast4})</span>
+              </label>
+            ) : null}
+          </div>
 
-                <form noValidate onSubmit={onSubmit} style={{ display: "grid", gap: 7 }}>
-                  <div className="pt-create-group">
-                    <div className="pt-create-group__title">1 · Identity &amp; Contact Details</div>
-                    <div className="pt-form-grid-3">
-                      <label className="pt-label">
-                        Full Name *
-                        <input
-                          required
-                          maxLength={80}
-                          className="pt-input"
-                          value={firstName}
-                          onChange={(e) => setFirstName(e.target.value)}
-                        />
-                      </label>
-                      <label className="pt-label">
-                        Designation *
-                        <select
-                          className="pt-select"
-                          value={DESIGNATION_OPTIONS.includes(designation as (typeof DESIGNATION_OPTIONS)[number]) ? designation : "MEMBER"}
-                          onChange={(e) => setDesignation(e.target.value)}
-                        >
-                          {DESIGNATION_OPTIONS.map((opt) => (
-                            <option key={opt} value={opt}>
-                              {opt}
-                            </option>
-                          ))}
-                        </select>
-                      </label>
-                      <label className="pt-label">
-                        Area / State
-                        <input
-                          maxLength={120}
-                          className="pt-input"
-                          placeholder="e.g. JHARKHAND"
-                          value={address}
-                          onChange={(e) => setAddress(e.target.value)}
-                        />
-                      </label>
-                      <label className="pt-label">
-                        Mobile Number (10 digits)
-                        <input
-                          maxLength={16}
-                          className="pt-input"
-                          inputMode="tel"
-                          placeholder="Add 10-digit mobile"
-                          value={phone}
-                          onChange={(e) => setPhone(e.target.value)}
-                        />
-                      </label>
-                      <label className="pt-label">
-                        Aadhaar ID (12 digits)
-                        <input
-                          maxLength={20}
-                          className="pt-input"
-                          inputMode="numeric"
-                          disabled={clearAadhaar}
-                          placeholder={
-                            member.aadhaarLast4
-                              ? `•••• ${member.aadhaarLast4} saved (enter to update)`
-                              : "Add 12-digit Aadhaar ID"
-                          }
-                          value={aadhaar}
-                          onChange={(e) => setAadhaar(e.target.value)}
-                        />
-                      </label>
-                      <label className="pt-label">
-                        Father&apos;s / Guardian&apos;s Name
-                        <input
-                          maxLength={80}
-                          className="pt-input"
-                          placeholder="Father's name"
-                          value={fatherName}
-                          onChange={(e) => setFatherName(e.target.value)}
-                        />
-                      </label>
-                    </div>
-                  </div>
+          {error ? <p className="pt-alert pt-alert--error" style={{ margin: 0 }}>{error}</p> : null}
 
-                  <div className="pt-create-group">
-                    <div className="pt-create-group__title">2 · Registry, Card Number &amp; Validity Dates</div>
-                    <div className="pt-form-grid-3">
-                      <label className="pt-label">
-                        Email
-                        <input
-                          maxLength={160}
-                          type="email"
-                          className="pt-input"
-                          value={email}
-                          onChange={(e) => setEmail(e.target.value)}
-                        />
-                      </label>
-                      <label className="pt-label">
-                        Application No.
-                        <input
-                          maxLength={32}
-                          className="pt-input"
-                          placeholder="e.g. 811538"
-                          value={applicationNo}
-                          onChange={(e) => setApplicationNo(e.target.value)}
-                        />
-                      </label>
-                      <label className="pt-label">
-                        Registration No. (ID Card)
-                        <input
-                          maxLength={24}
-                          className="pt-input"
-                          placeholder="e.g. AINF009586"
-                          value={regNo}
-                          onChange={(e) => setRegNo(e.target.value)}
-                        />
-                      </label>
-                      <label className="pt-label">
-                        Last Name (optional)
-                        <input
-                          maxLength={60}
-                          className="pt-input"
-                          placeholder="Optional"
-                          value={lastName}
-                          onChange={(e) => setLastName(e.target.value)}
-                        />
-                      </label>
-                      <label className="pt-label">
-                        Valid from
-                        <input
-                          type="date"
-                          className="pt-input"
-                          value={validFrom}
-                          onChange={(e) => setValidFrom(e.target.value)}
-                        />
-                      </label>
-                      <label className="pt-label">
-                        Valid until
-                        <input
-                          type="date"
-                          className="pt-input"
-                          value={validUpto}
-                          onChange={(e) => setValidUpto(e.target.value)}
-                        />
-                      </label>
-                    </div>
-                  </div>
-
-                  <div className="pt-create-toggles">
-                    <label className={`pt-check-pill${featuredOnTeam ? " is-checked" : ""}`}>
-                      <input
-                        type="checkbox"
-                        checked={featuredOnTeam}
-                        onChange={(e) => setFeaturedOnTeam(e.target.checked)}
-                      />
-                      <span>Show on &ldquo;Meet the AINF Team&rdquo;</span>
-                    </label>
-                    {member.aadhaarLast4 ? (
-                      <label className={`pt-check-pill${clearAadhaar ? " is-checked" : ""}`}>
-                        <input
-                          type="checkbox"
-                          checked={clearAadhaar}
-                          onChange={(e) => {
-                            setClearAadhaar(e.target.checked);
-                            if (e.target.checked) setAadhaar("");
-                          }}
-                        />
-                        <span>Remove existing Aadhaar ID (•••• {member.aadhaarLast4})</span>
-                      </label>
-                    ) : null}
-                  </div>
-
-                  {error ? <p className="pt-alert pt-alert--error" style={{ margin: 0 }}>{error}</p> : null}
-
-                  <div className="pt-modal__actions" style={{ marginTop: 2, paddingTop: 8, borderTop: "1px solid var(--border)" }}>
-                    <button
-                      type="button"
-                      className="pt-btn pt-btn--ghost"
-                      disabled={busy}
-                      onClick={() => setOpen(false)}
-                    >
-                      Cancel
-                    </button>
-                    <button type="submit" className="pt-btn pt-btn--primary" disabled={busy}>
-                      {busy ? "Saving…" : "Save changes"}
-                    </button>
-                  </div>
-                </form>
-              </div>
-            </div>,
-            document.body
-          )
-        : null}
+          <div className="pt-modal__actions" style={{ marginTop: 2, paddingTop: 8, borderTop: "1px solid var(--border)" }}>
+            <button
+              type="button"
+              className="pt-btn pt-btn--ghost"
+              disabled={busy}
+              onClick={() => setOpen(false)}
+            >
+              Cancel
+            </button>
+            <button type="submit" className="pt-btn pt-btn--primary" disabled={busy}>
+              {busy ? "Saving…" : "Save changes"}
+            </button>
+          </div>
+        </form>
+      </ModalFrame>
     </>
   );
 }

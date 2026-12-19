@@ -250,7 +250,7 @@ export default async function AdminUsersPage({
                       </td>
                       <td className="pt-ut-joined">{formatDay(user.createdAt)}</td>
                       <td className="pt-ut-actions">
-                        <div className="pt-btn-row" style={{ alignItems: "center" }}>
+                        <div className="pt-btn-row">
                           {user.role !== Role.SUPER_ADMIN ? (
                             <QuickWhatsAppButton
                               userId={user.id}
