@@ -113,14 +113,26 @@ async function main() {
       return;
     }
 
+    // One row per statement (each is atomic), a few at a time, retried on
+    // connection blips; a re-run skips rows already stored.
     let written = 0;
-    for (let i = 0; i < toStore.length; i += 50) {
-      const chunk = toStore.slice(i, i + 50);
-      await prisma.$transaction(
-        chunk.map((row) => prisma.user.update({ where: { id: row.id }, data: { aadhaarSealed: row.sealed } }))
-      );
-      written += chunk.length;
-    }
+    let cursor = 0;
+    const worker = async () => {
+      while (cursor < toStore.length) {
+        const row = toStore[cursor++]!;
+        for (let attempt = 1; ; attempt += 1) {
+          try {
+            await prisma.user.update({ where: { id: row.id }, data: { aadhaarSealed: row.sealed } });
+            written += 1;
+            break;
+          } catch (error) {
+            if (attempt >= 4) throw error;
+            await new Promise((resolve) => setTimeout(resolve, 500 * attempt));
+          }
+        }
+      }
+    };
+    await Promise.all(Array.from({ length: 4 }, worker));
 
     // Verify every stored number against the sign-in hash.
     const check = await prisma.user.findMany({
