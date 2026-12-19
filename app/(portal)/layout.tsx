@@ -79,6 +79,21 @@ export default function PortalLayout({ children }: { children: React.ReactNode }
           fontFamily: "Onest, Inter, system-ui, sans-serif",
         },
       }}
+      // Headings in the same voice as the Mobile / Aadhaar card beside them.
+      localization={{
+        signIn: {
+          start: {
+            title: "Sign in with email",
+            subtitle: "Enter your email or username, or continue with Google.",
+          },
+        },
+        signUp: {
+          start: {
+            title: "Create an account with email",
+            subtitle: "Enter your details, or continue with Google.",
+          },
+        },
+      }}
     >
       {body}
     </ClerkProvider>
